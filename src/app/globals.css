@@ -1,31 +1,171 @@
 @import 'tailwindcss';
 
+/* =========================================
+   BURNEEYS — BRAND COLOURS
+   ========================================= */
+
 :root {
-  --background: #f8f7ff;
-  --foreground: #191527;
+  --electric-blue: #2563ff;
+  --electric-cyan: #00d9ff;
+  --cyber-purple: #7c3aed;
+  --frost-white: #f8f7ff;
+  --deep-midnight: #0b0814;
+  --dark-onyx: #191527;
 
-  --primary: #2563ff;
-  --cyan: #00d9ff;
-  --accent: #7c3aed;
+  /* Website colours */
+  --background: var(--electric-blue);
+  --foreground: var(--frost-white);
+  --primary: var(--electric-blue);
+  --cyan: var(--electric-cyan);
+  --accent: var(--cyber-purple);
+
+  /* Component colours */
+  --surface: var(--frost-white);
+  --surface-foreground: var(--dark-onyx);
+  --navigation: var(--deep-midnight);
+  --button: var(--deep-midnight);
+  --button-foreground: var(--frost-white);
 }
 
-.dark {
-  --background: #0b0814;
-  --foreground: #f8f7ff;
-}
+/* =========================================
+   TAILWIND DESIGN TOKENS
+   ========================================= */
 
 @theme inline {
+  /* Typography */
+  --font-sans: var(--font-outfit);
+
+  /* Brand colours */
+  --color-electric-blue: var(--electric-blue);
+  --color-electric-cyan: var(--electric-cyan);
+  --color-cyber-purple: var(--cyber-purple);
+  --color-frost-white: var(--frost-white);
+  --color-deep-midnight: var(--deep-midnight);
+  --color-dark-onyx: var(--dark-onyx);
+
+  /* Website colours */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-cyan: var(--cyan);
   --color-accent: var(--accent);
+
+  /* Component colours */
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-navigation: var(--navigation);
+  --color-button: var(--button);
+  --color-button-foreground: var(--button-foreground);
+
+  /* Typography scale */
+  --text-hero: 4rem;
+  --text-heading: 3rem;
+  --text-section: 2.25rem;
+  --text-product: 1.25rem;
+  --text-price: 1.375rem;
+  --text-body: 1rem;
+  --text-label: 0.875rem;
+  --text-badge: 0.75rem;
+
+  /* Spacing */
+  --spacing-card-gap: 1.5rem;
+  --spacing-section-gap: 4rem;
+  --spacing-page-gutter: 3rem;
+
+  /* Layout */
+  --container-site: 90rem;
+
+  /* Border radius */
+  --radius-card: 1rem;
+  --radius-button: 0.625rem;
+  --radius-input: 0.625rem;
+  --radius-modal: 1.25rem;
+  --radius-badge: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 6px 14px rgb(11 8 20 / 26%);
+  --shadow-card-hover: 0 12px 24px rgb(11 8 20 / 32%);
+  --shadow-button: 0 4px 8px rgb(11 8 20 / 15%);
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* =========================================
+   GLOBAL BASE STYLES
+   ========================================= */
+
+@layer base {
+  body {
+    min-height: 100vh;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-outfit), Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background-color: var(--electric-cyan);
+    color: var(--deep-midnight);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--electric-cyan);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--deep-midnight);
+  }
+}
+
+/* =========================================
+   RESPONSIVE WEBSITE LAYOUT
+   ========================================= */
+
+@layer components {
+  .site-container {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (min-width: 768px) {
+    .site-container {
+      padding-inline: 32px;
+    }
+
+    .product-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-container {
+      padding-inline: 48px;
+    }
+
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+    }
+  }
 }
