@@ -1,4 +1,5 @@
 "use client";
+import { Cart, Toast } from "../shopping/Cart";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 
@@ -67,7 +68,8 @@ export default function StoreHeader({
   const [panel, setPanel] = useState("");
   const [query, setQuery] = useState("");
   const local = useShopping();
-  const { cart, lines, saved, toggleCart, toggleSaved } = shopping ?? local;
+  const basket = useRef<HTMLDialogElement>(null);
+  const { add, lines, saved, toggleSaved } = shopping ?? local;
   const trigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
@@ -124,10 +126,6 @@ export default function StoreHeader({
 
   const results = items.filter((item) => {
     switch (panel) {
-      case "Wishlist":
-        return saved.includes(item.id);
-      case "Cart":
-        return cart.includes(item.id);
       case "Deals":
         return false;
       case "Best Sellers":
@@ -146,8 +144,15 @@ export default function StoreHeader({
     return (
       <button
         aria-label={label + (count ? ", " + count : "")}
-        aria-expanded={panel === label}
-        onClick={() => open(label)}
+        aria-expanded={label === "Account" ? panel === label : undefined}
+        aria-haspopup={label === "Cart" ? "dialog" : undefined}
+        onClick={(e) => {
+          if (label === "Cart") launch(basket.current, e.currentTarget);
+          else if (label === "Wishlist") {
+            setPanel("");
+            router.push("/wishlist");
+          } else open(label);
+        }}
       >
         <Icon name={icon} />
         {count !== undefined && <b>{count}</b>}
@@ -263,437 +268,428 @@ export default function StoreHeader({
     };
   }, [panel]);
   return (
-    <header ref={root} data-catalogue={catalogue} className={s.header}>
-      <div className={s.notice}>
-        <div className={s.track}>
-          {[0, 1].map((i) => (
-            <div key={i} aria-hidden={i === 1}>
-              {[
-                "Unusual gadgets for curious minds",
-                "Islandwide delivery",
-                "Explore new arrivals",
-                "Cash on delivery",
-                "Discover Burneeys",
-              ].map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-            </div>
-          ))}
+    <>
+      <header ref={root} data-catalogue={catalogue} className={s.header}>
+        <div className={s.notice}>
+          <div className={s.track}>
+            {[0, 1].map((i) => (
+              <div key={i} aria-hidden={i === 1}>
+                {[
+                  "Unusual gadgets for curious minds",
+                  "Islandwide delivery",
+                  "Explore new arrivals",
+                  "Cash on delivery",
+                  "Discover Burneeys",
+                ].map((t) => (
+                  <span key={t}>{t}</span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-      <nav aria-label="Store" className={s.nav} data-open={!!panel}>
-        <div className={s.row}>
-          <button
-            className={s.hamburger}
-            aria-label="Open menu"
-            aria-haspopup="dialog"
-            onClick={(e) => launch(menu.current, e.currentTarget)}
-          >
-            <Icon name="menu" />
-          </button>
-          <Link
-            className={s.logo}
-            href="/"
-            aria-label="Burneeys home"
-            onClick={() => setPanel("")}
-          >
-            <Image
-              src="/logos/burneeys-transparent.svg"
-              alt="Burneeys"
-              loading="eager"
-              width={1552}
-              height={241}
-            />
-          </Link>
-          <div className={s.links}>
+        <nav aria-label="Store" className={s.nav} data-open={!!panel}>
+          <div className={s.row}>
+            <button
+              className={s.hamburger}
+              aria-label="Open menu"
+              aria-haspopup="dialog"
+              onClick={(e) => launch(menu.current, e.currentTarget)}
+            >
+              <Icon name="menu" />
+            </button>
+            <Link
+              className={s.logo}
+              href="/"
+              aria-label="Burneeys home"
+              onClick={() => setPanel("")}
+            >
+              <Image
+                src="/logos/burneeys-transparent.svg"
+                alt="Burneeys"
+                loading="eager"
+                width={1552}
+                height={241}
+              />
+            </Link>
+            <div className={s.links}>
+              <Link
+                href="/"
+                onClick={() => {
+                  setPanel("");
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Home
+              </Link>
+              <Link
+                href="/shop"
+                aria-current={catalogue ? "page" : undefined}
+                onClick={() => setPanel("")}
+              >
+                Shop All
+              </Link>
+              <div
+                className={s.dropdown}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") reveal();
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === "mouse") {
+                    cancel();
+                    timer.current = setTimeout(() => {
+                      if (
+                        !root.current?.querySelector(
+                          "#store-categories :focus-visible",
+                        )
+                      )
+                        setPanel((p) => (p === "Categories" ? "" : p));
+                    }, 160);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+                    e.preventDefault();
+                    reveal();
+                    const down = e.key === "ArrowDown";
+                    requestAnimationFrame(() => {
+                      const buttons = Array.from(
+                        root.current?.querySelectorAll<HTMLButtonElement>(
+                          "#store-categories button",
+                        ) ?? [],
+                      );
+                      const i = buttons.findIndex(
+                        (b) => b === document.activeElement,
+                      );
+                      buttons[
+                        i < 0
+                          ? down
+                            ? 0
+                            : buttons.length - 1
+                          : (i + (down ? 1 : -1) + buttons.length) %
+                            buttons.length
+                      ]?.focus();
+                    });
+                  }
+                }}
+              >
+                <button
+                  ref={cat}
+                  aria-expanded={expanded}
+                  aria-controls={expanded ? "store-categories" : undefined}
+                  onClick={(e) => {
+                    if (
+                      expanded &&
+                      (e.detail === 0 || !matchMedia("(hover:hover)").matches)
+                    )
+                      close();
+                    else reveal();
+                  }}
+                >
+                  Categories <Icon name="down" />
+                </button>
+                {expanded && (
+                  <CategoryMenu
+                    select={(name) => {
+                      if (cat.current) present(name, cat.current);
+                    }}
+                  />
+                )}
+              </div>
+              <button onClick={() => open("Contact us")}>Contact</button>
+            </div>
+            <div className={s.actions}>
+              <button
+                aria-label="Search"
+                aria-haspopup="dialog"
+                onClick={(e) => launch(search.current, e.currentTarget)}
+              >
+                <Icon name="search" />
+              </button>
+              {control("Account", "user")}
+              {control("Wishlist", "heart", saved.length || undefined)}
+              {control(
+                "Cart",
+                "cart",
+                lines.reduce((n, l) => n + l.quantity, 0),
+              )}
+            </div>
+          </div>
+        </nav>
+        {expanded && (
+          <div
+            className={s.shade}
+            aria-hidden="true"
+            onPointerDown={() => setPanel("")}
+          />
+        )}
+        {panel && !expanded && (
+          <section className={s.panel} aria-label={panel}>
+            <div className={s.inner}>
+              <h2 ref={heading} tabIndex={-1}>
+                {panel}
+              </h2>
+              <button aria-label="Close panel" onClick={close}>
+                <Icon name="close" />
+              </button>
+              {panel === "About Burneeys" ? (
+                <p>
+                  Burneeys is a Sri Lankan online shop for unusual electronic
+                  gadgets, from hollow clocks to sound-reactive lights.
+                </p>
+              ) : panel === "Contact us" ? (
+                <p>
+                  {contactURL ? (
+                    <a href={contactURL}>Chat with Burneeys support ↗</a>
+                  ) : (
+                    "Support chat isn’t connected yet."
+                  )}
+                </p>
+              ) : panel === "Account" ? (
+                <p>Sign-in will be available when accounts are connected.</p>
+              ) : (
+                <div className={s.results}>
+                  {items.map((item) =>
+                    item.title === panel ? (
+                      <p key={item.id}>{item.description}</p>
+                    ) : null,
+                  )}
+                  <p role="status">
+                    {results.length
+                      ? results.length +
+                        " sample item" +
+                        (results.length === 1 ? "" : "s")
+                      : "No items here yet. Try Shop All."}
+                  </p>
+                  {results.map((item) => (
+                    <div className={s.product} key={item.id}>
+                      <div
+                        style={{
+                          width:
+                            panel === item.title
+                              ? "min(24vw,160px)"
+                              : "min(13vw,68px)",
+                          background: "#2563ff",
+                          borderRadius: 10,
+                        }}
+                      >
+                        <Gadget id={item.id} paused />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        {panel === item.title ? (
+                          <strong>{item.groups[0]}</strong>
+                        ) : (
+                          <button
+                            style={{ fontWeight: 700, textAlign: "left" }}
+                            onClick={(e) =>
+                              present(item.title, e.currentTarget)
+                            }
+                          >
+                            {item.title}
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        aria-label={"Save " + item.title}
+                        aria-pressed={saved.includes(item.id)}
+                        onClick={() => toggleSaved(item.id)}
+                      >
+                        <Icon name="heart" />
+                      </button>
+                      <button
+                        aria-label={"Add to cart: " + item.title}
+                        onClick={() => add(item.id)}
+                      >
+                        <Icon name="bag" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        <dialog
+          ref={menu}
+          className={s.drawer}
+          data-side="left"
+          aria-label="Menu"
+          {...dialogEvents}
+        >
+          <div className={s.cap}>
+            <strong>Menu</strong>
+            <button
+              aria-label="Close menu"
+              onClick={(e) => dismissDrawer(e.currentTarget.closest("dialog")!)}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <nav className={s.mobile} aria-label="Mobile navigation">
             <Link
               href="/"
               onClick={() => {
-                setPanel("");
+                menu.current?.close();
                 window.scrollTo(0, 0);
               }}
             >
               Home
             </Link>
-            <Link
-              href="/shop"
-              aria-current={catalogue ? "page" : undefined}
-              onClick={() => setPanel("")}
-            >
+            <Link href="/shop" onClick={() => menu.current?.close()}>
               Shop All
             </Link>
-            <div
-              className={s.dropdown}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") reveal();
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType === "mouse") {
-                  cancel();
-                  timer.current = setTimeout(() => {
-                    if (
-                      !root.current?.querySelector(
-                        "#store-categories :focus-visible",
-                      )
-                    )
-                      setPanel((p) => (p === "Categories" ? "" : p));
-                  }, 160);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-                  e.preventDefault();
-                  reveal();
-                  const down = e.key === "ArrowDown";
-                  requestAnimationFrame(() => {
-                    const buttons = Array.from(
-                      root.current?.querySelectorAll<HTMLButtonElement>(
-                        "#store-categories button",
-                      ) ?? [],
-                    );
-                    const i = buttons.findIndex(
-                      (b) => b === document.activeElement,
-                    );
-                    buttons[
-                      i < 0
-                        ? down
-                          ? 0
-                          : buttons.length - 1
-                        : (i + (down ? 1 : -1) + buttons.length) %
-                          buttons.length
-                    ]?.focus();
-                  });
-                }
-              }}
-            >
-              <button
-                ref={cat}
-                aria-expanded={expanded}
-                aria-controls={expanded ? "store-categories" : undefined}
-                onClick={(e) => {
-                  if (
-                    expanded &&
-                    (e.detail === 0 || !matchMedia("(hover:hover)").matches)
-                  )
-                    close();
-                  else reveal();
-                }}
-              >
+            <details>
+              <summary>
                 Categories <Icon name="down" />
-              </button>
-              {expanded && (
-                <CategoryMenu
-                  select={(name) => {
-                    if (cat.current) present(name, cat.current);
-                  }}
-                />
-              )}
-            </div>
-            <button onClick={() => open("Contact us")}>Contact</button>
-          </div>
-          <div className={s.actions}>
-            <button
-              aria-label="Search"
-              aria-haspopup="dialog"
-              onClick={(e) => launch(search.current, e.currentTarget)}
-            >
-              <Icon name="search" />
+              </summary>
+              {categories.map((c) => (
+                <button key={c} onClick={() => choose(c)}>
+                  {c}
+                </button>
+              ))}
+            </details>
+            <button onClick={() => choose("Contact us")}>Contact</button>
+            <button onClick={() => choose("Account")}>
+              <Icon name="user" />
+              Account
             </button>
-            {control("Account", "user")}
-            {control("Wishlist", "heart", saved.length || undefined)}
-            {control(
-              "Cart",
-              "cart",
-              lines.reduce((n, l) => n + l.quantity, 0),
-            )}
-          </div>
-        </div>
-      </nav>
-      {expanded && (
-        <div
-          className={s.shade}
-          aria-hidden="true"
-          onPointerDown={() => setPanel("")}
-        />
-      )}
-      {panel && !expanded && (
-        <section className={s.panel} aria-label={panel}>
-          <div className={s.inner}>
-            <h2 ref={heading} tabIndex={-1}>
-              {panel}
-            </h2>
-            <button aria-label="Close panel" onClick={close}>
+          </nav>
+        </dialog>
+        <dialog
+          ref={search}
+          className={s.drawer}
+          aria-label="Search products"
+          {...dialogEvents}
+        >
+          <div className={s.cap}>
+            <input
+              type="search"
+              placeholder="Search for anything"
+              aria-label="Search gadgets"
+              ref={input}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && matches.length === 1)
+                  choose(matches[0].title);
+              }}
+            />
+            <button
+              aria-label="Close search"
+              onClick={(e) => dismissDrawer(e.currentTarget.closest("dialog")!)}
+            >
               <Icon name="close" />
             </button>
-            {panel === "About Burneeys" ? (
-              <p>
-                Burneeys is a Sri Lankan online shop for unusual electronic
-                gadgets, from hollow clocks to sound-reactive lights.
-              </p>
-            ) : panel === "Contact us" ? (
-              <p>
-                {contactURL ? (
-                  <a href={contactURL}>Chat with Burneeys support ↗</a>
-                ) : (
-                  "Support chat isn’t connected yet."
-                )}
-              </p>
-            ) : panel === "Account" ? (
-              <p>Sign-in will be available when accounts are connected.</p>
-            ) : (
-              <div className={s.results}>
-                {panel === "Cart" && (
-                  <strong>
-                    Rs.{" "}
-                    {lines
-                      .reduce((sum, l) => sum + prices[l.id] * l.quantity, 0)
-                      .toLocaleString("en-US")}
-                  </strong>
-                )}
-                {items.map((item) =>
-                  item.title === panel ? (
-                    <p key={item.id}>{item.description}</p>
-                  ) : null,
-                )}
-                <p role="status">
-                  {results.length
-                    ? results.length +
-                      " sample item" +
-                      (results.length === 1 ? "" : "s")
-                    : panel === "Wishlist" || panel === "Cart"
-                      ? "No items yet. Try Shop All."
-                      : "No items here yet. Try Shop All."}
-                </p>
-                {results.map((item) => (
-                  <div className={s.product} key={item.id}>
-                    <div
-                      style={{
-                        width:
-                          panel === item.title
-                            ? "min(24vw,160px)"
-                            : "min(13vw,68px)",
-                        background: "#2563ff",
-                        borderRadius: 10,
-                      }}
-                    >
-                      <Gadget id={item.id} paused />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      {panel === item.title ? (
-                        <strong>{item.groups[0]}</strong>
-                      ) : (
-                        <button
-                          style={{ fontWeight: 700, textAlign: "left" }}
-                          onClick={(e) => present(item.title, e.currentTarget)}
-                        >
-                          {item.title}
-                          {panel === "Cart" &&
-                            lines
-                              .filter((l) => l.id === item.id)
-                              .map((l) => (
-                                <small
-                                  key={l.finish}
-                                  style={{ display: "block" }}
-                                >
-                                  {l.finish} × {l.quantity}
-                                </small>
-                              ))}
-                        </button>
-                      )}
-                    </div>
-                    <button
-                      aria-label={"Save " + item.title}
-                      aria-pressed={saved.includes(item.id)}
-                      onClick={() => toggleSaved(item.id)}
-                    >
-                      <Icon name="heart" />
-                    </button>
-                    <button
-                      aria-label={"Cart, " + item.title}
-                      aria-pressed={cart.includes(item.id)}
-                      onClick={() => toggleCart(item.id)}
-                    >
-                      <Icon name="bag" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
-        </section>
-      )}
+          {!term && (
+            <>
+              <h3>Popular searches</h3>
+              {[...items.map((i) => i.title), ...categories].map((t) => (
+                <button
+                  className={s.suggestion}
+                  key={t}
+                  onClick={() => {
+                    setQuery(t);
+                    input.current?.focus();
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </>
+          )}
+          <h3 aria-live="polite">
+            {!term
+              ? "Newest additions"
+              : matches.length
+                ? "Search results"
+                : "No products found"}
+          </h3>
+          {!matches.length && <p>Try “clock”, “hourglass” or “sound”.</p>}
 
-      <dialog
-        ref={menu}
-        className={s.drawer}
-        data-side="left"
-        aria-label="Menu"
-        {...dialogEvents}
-      >
-        <div className={s.cap}>
-          <strong>Menu</strong>
-          <button
-            aria-label="Close menu"
-            onClick={(e) => dismissDrawer(e.currentTarget.closest("dialog")!)}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <nav className={s.mobile} aria-label="Mobile navigation">
-          <Link
-            href="/"
-            onClick={() => {
-              menu.current?.close();
-              window.scrollTo(0, 0);
-            }}
-          >
-            Home
-          </Link>
-          <Link href="/shop" onClick={() => menu.current?.close()}>
-            Shop All
-          </Link>
-          <details>
-            <summary>
-              Categories <Icon name="down" />
-            </summary>
-            {categories.map((c) => (
-              <button key={c} onClick={() => choose(c)}>
-                {c}
-              </button>
-            ))}
-          </details>
-          <button onClick={() => choose("Contact us")}>Contact</button>
-          <button onClick={() => choose("Account")}>
-            <Icon name="user" />
-            Account
-          </button>
-        </nav>
-      </dialog>
-      <dialog
-        ref={search}
-        className={s.drawer}
-        aria-label="Search products"
-        {...dialogEvents}
-      >
-        <div className={s.cap}>
-          <input
-            type="search"
-            placeholder="Search for anything"
-            aria-label="Search gadgets"
-            ref={input}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && matches.length === 1)
-                choose(matches[0].title);
-            }}
-          />
-          <button
-            aria-label="Close search"
-            onClick={(e) => dismissDrawer(e.currentTarget.closest("dialog")!)}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        {!term && (
-          <>
-            <h3>Popular searches</h3>
-            {[...items.map((i) => i.title), ...categories].map((t) => (
-              <button
-                className={s.suggestion}
-                key={t}
-                onClick={() => {
-                  setQuery(t);
-                  input.current?.focus();
-                }}
-              >
-                {t}
-              </button>
-            ))}
-          </>
-        )}
-        <h3 aria-live="polite">
-          {!term
-            ? "Newest additions"
-            : matches.length
-              ? "Search results"
-              : "No products found"}
-        </h3>
-        {!matches.length && <p>Try “clock”, “hourglass” or “sound”.</p>}
-
-        <div
-          className={s.picks}
-          role="region"
-          aria-label="Product suggestions"
-          tabIndex={0}
-          onPointerDown={(e) => {
-            blockClick.current = false;
-            if (e.pointerType !== "mouse" || e.button !== 0) return;
-            drag.current = {
-              x: e.clientX,
-              left: e.currentTarget.scrollLeft,
-              active: false,
-            };
-          }}
-          onPointerMove={(e) => {
-            const d = drag.current;
-            if (!d || e.pointerType !== "mouse") return;
-            if (!(e.buttons & 1)) {
-              drag.current = null;
-              return;
-            }
-            const dx = e.clientX - d.x;
-            if (!d.active && Math.abs(dx) < 5) return;
-            if (!d.active) {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              d.active = true;
-              blockClick.current = true;
-            }
-            e.currentTarget.scrollLeft = d.left - dx;
-          }}
-          onPointerUp={() => {
-            drag.current = null;
-          }}
-          onPointerCancel={() => {
-            drag.current = null;
-          }}
-          onClickCapture={(e) => {
-            if (blockClick.current && e.detail) {
-              e.stopPropagation();
-              e.preventDefault();
+          <div
+            className={s.picks}
+            role="region"
+            aria-label="Product suggestions"
+            tabIndex={0}
+            onPointerDown={(e) => {
               blockClick.current = false;
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-              e.preventDefault();
-              e.currentTarget.scrollBy({
-                left:
-                  (e.key === "ArrowRight" ? 1 : -1) *
-                  e.currentTarget.clientWidth *
-                  0.55,
-              });
-            }
-          }}
-        >
-          {matches.map((i) => (
-            <div key={i.id}>
-              <button onClick={() => choose(i.title)}>
-                <Gadget id={i.id} paused />
-                {i.title}
-                <strong>Rs. {prices[i.id].toLocaleString("en-US")}</strong>
-              </button>
-              <button
-                aria-label={"Save " + i.title}
-                aria-pressed={saved.includes(i.id)}
-                onClick={() => toggleSaved(i.id)}
-              >
-                <Icon name="heart" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </dialog>
-    </header>
+              if (e.pointerType !== "mouse" || e.button !== 0) return;
+              drag.current = {
+                x: e.clientX,
+                left: e.currentTarget.scrollLeft,
+                active: false,
+              };
+            }}
+            onPointerMove={(e) => {
+              const d = drag.current;
+              if (!d || e.pointerType !== "mouse") return;
+              if (!(e.buttons & 1)) {
+                drag.current = null;
+                return;
+              }
+              const dx = e.clientX - d.x;
+              if (!d.active && Math.abs(dx) < 5) return;
+              if (!d.active) {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                d.active = true;
+                blockClick.current = true;
+              }
+              e.currentTarget.scrollLeft = d.left - dx;
+            }}
+            onPointerUp={() => {
+              drag.current = null;
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+            onClickCapture={(e) => {
+              if (blockClick.current && e.detail) {
+                e.stopPropagation();
+                e.preventDefault();
+                blockClick.current = false;
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                e.currentTarget.scrollBy({
+                  left:
+                    (e.key === "ArrowRight" ? 1 : -1) *
+                    e.currentTarget.clientWidth *
+                    0.55,
+                });
+              }
+            }}
+          >
+            {matches.map((i) => (
+              <div key={i.id}>
+                <button onClick={() => choose(i.title)}>
+                  <Gadget id={i.id} paused />
+                  {i.title}
+                  <strong>Rs. {prices[i.id].toLocaleString("en-US")}</strong>
+                </button>
+                <button
+                  aria-label={"Save " + i.title}
+                  aria-pressed={saved.includes(i.id)}
+                  onClick={() => toggleSaved(i.id)}
+                >
+                  <Icon name="heart" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </dialog>
+      </header>
+      <Toast />
+      <Cart
+        ref={basket}
+        events={dialogEvents}
+        close={() => {
+          if (basket.current) dismissDrawer(basket.current);
+        }}
+        shopping={shopping ?? local}
+      />
+    </>
   );
 }

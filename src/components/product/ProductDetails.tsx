@@ -7,7 +7,7 @@ import StoreFooter from "../layout/StoreFooter";
 import Gadget from "../home/Gadget";
 import { products } from "../home/products";
 import { prices } from "../home/prices";
-import { useShopping } from "../home/useShopping";
+import { finishes, useShopping } from "../home/useShopping";
 import s from "./ProductDetails.module.css";
 
 const money = (n: number) => "Rs. " + n.toLocaleString("en-US");
@@ -152,14 +152,12 @@ export default function ProductDetails({ item }: { item: Item }) {
   const review = useRef<HTMLDialogElement>(null);
   const [finish, setFinish] = useState("Black"),
     [qty, setQty] = useState(1),
-    [tab, setTab] = useState(0),
-    [notice, setNotice] = useState("");
+    [tab, setTab] = useState(0);
   const { id, title } = item;
   const data = details[id];
   const saved = shopping.saved.includes(id);
   function add() {
     shopping.add(id, finish, qty);
-    setNotice("Added " + qty + " × " + title + " (" + finish + ") to cart.");
   }
   return (
     <>
@@ -180,7 +178,7 @@ export default function ProductDetails({ item }: { item: Item }) {
             <p>{data.intro}</p>
             <fieldset className={s.finish}>
               <legend>Finish</legend>
-              {["Black", "Graphite"].map((f) => (
+              {finishes.map((f) => (
                 <label key={f}>
                   <input
                     type="radio"
@@ -189,7 +187,6 @@ export default function ProductDetails({ item }: { item: Item }) {
                     checked={finish === f}
                     onChange={() => {
                       setFinish(f);
-                      setNotice("");
                     }}
                   />
                   {f}
@@ -204,7 +201,6 @@ export default function ProductDetails({ item }: { item: Item }) {
                   disabled={qty === 1}
                   onClick={() => {
                     setQty(qty - 1);
-                    setNotice("");
                   }}
                 >
                   −
@@ -214,7 +210,6 @@ export default function ProductDetails({ item }: { item: Item }) {
                   aria-label="Increase quantity"
                   onClick={() => {
                     setQty(qty + 1);
-                    setNotice("");
                   }}
                 >
                   +
@@ -240,9 +235,6 @@ export default function ProductDetails({ item }: { item: Item }) {
             <div className={s.delivery}>
               <Icon name="truck" />
               Islandwide delivery <span>•</span> Cash on delivery
-            </div>
-            <div role="status" className={s.notice}>
-              {notice}
             </div>
           </section>
         </div>

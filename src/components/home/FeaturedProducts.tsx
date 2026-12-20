@@ -39,7 +39,7 @@ export default function FeaturedProducts({
   shopping: Shopping;
   onView: (name: string, from: HTMLButtonElement) => void;
 }) {
-  const { saved, cart, toggleSaved, toggleCart } = shopping;
+  const { saved, add, toggleSaved } = shopping;
   return (
     <section
       className={s.shelf}
@@ -60,7 +60,6 @@ export default function FeaturedProducts({
         )}
         <div className={s.grid}>
           {(entries ?? products).map(({ id, title }) => {
-            const added = cart.includes(id);
             return (
               <article className={s.card} key={id} data-product={id}>
                 <button
@@ -87,16 +86,13 @@ export default function FeaturedProducts({
                   <Icon name="heart" />
                 </button>
                 <button
-                  data-added={added}
                   className={s.bag}
                   type="button"
-                  aria-label={
-                    (added ? "Remove from cart: " : "Add to cart: ") + title
-                  }
-                  onClick={() => toggleCart(id)}
+                  aria-label={"Add to cart: " + title}
+                  onClick={() => add(id)}
                 >
-                  <Icon name={added ? "check" : "bag"} />
-                  {added ? "Remove from cart" : "Add to cart"}
+                  <Icon name="bag" />
+                  Add to cart
                 </button>
               </article>
             );
