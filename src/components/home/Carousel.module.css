@@ -4,17 +4,20 @@
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(ellipse at 75% 50%, #008aff, transparent 54%),
-    linear-gradient(120deg, #154eff, #063edc 53%, #2563ff);
+    linear-gradient(180deg, #080d298f, transparent 29%),
+    radial-gradient(ellipse at 74% 55%, #087aff, transparent 56%),
+    linear-gradient(115deg, #09102c, #0c226c 55%, #073fde);
   touch-action: pan-y pinch-zoom;
 }
 .content {
-  width: min(90%, 1440px);
+  width: min(85%, 1680px);
   margin: auto;
   display: grid;
-  grid-template-columns: 49% 51%;
+  grid-template-columns: 46% 54%;
   align-items: center;
-  padding-block: clamp(20px, 2vw, 36px) 0;
+  min-height: clamp(475px, 42.9vw, 950px);
+  padding-block: 90px 54px;
+  box-sizing: border-box;
 }
 .copy {
   z-index: 1;
@@ -27,7 +30,7 @@
   margin: 0;
 }
 .copy h1 {
-  font-size: min(7vw, 112px);
+  font-size: min(6.4vw, 120px);
   line-height: 0.99;
   letter-spacing: -0.052em;
   font-weight: 800;
@@ -46,19 +49,6 @@
   outline: 3px solid white;
   outline-offset: 3px;
   box-shadow: 0 0 0 4px #101122;
-}
-.cta {
-  background: #f8f7ff;
-  color: #0b0814;
-  border-radius: 14px;
-  gap: 0.45em;
-  font: inherit;
-  font-size: clamp(16px, 1.6vw, 25px);
-  padding: 0.65em 1.25em;
-  font-weight: 700;
-}
-.cta:hover {
-  background: #00d9ff;
 }
 .stage {
   display: grid;
@@ -82,32 +72,25 @@
   );
   mask-image: radial-gradient(circle closest-side, black 54%, transparent 100%);
 }
+
 .controls {
-  position: relative;
+  position: absolute;
+  bottom: clamp(16px, 1.3vw, 28px);
+  right: max(7.5%, calc(50% - 840px));
   display: flex;
-  justify-content: center;
-  padding: 6px 0 16px;
+  gap: 10px;
 }
 .controls button {
-  color: white;
+  background: white;
+  color: #131421;
   border-radius: 50%;
-  font: 28px/1 Arial;
-  width: 44px;
-  background: transparent;
+  width: clamp(44px, 2.75vw, 54px);
+  aspect-ratio: 1;
+  font: 26px Arial;
   padding: 0;
 }
 .controls button:hover {
-  background: #0002;
-}
-.dot span {
-  width: 10px;
-  height: 10px;
-  border-radius: 10px;
-  background: #fff9;
-}
-.dot[aria-current] span {
-  width: 32px;
-  background: white;
+  background: #00d9ff;
 }
 @media (prefers-reduced-motion: no-preference) {
   .intro {
@@ -119,9 +102,6 @@
   .waves {
     animation: pulse 3s ease-in-out infinite alternate;
   }
-  .dot span {
-    transition: width 0.3s;
-  }
 }
 @keyframes pulse {
   to {
@@ -132,32 +112,51 @@
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(12px);
   }
 }
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateX(18px) scale(0.95);
+  }
+}
+
+@media (max-width: 860px) {
+  .content {
+    width: 92%;
+    padding-top: 112px;
   }
 }
 @media (max-width: 700px) {
   .content {
-    grid-template-columns: 100%;
+    grid-template-columns: 1fr;
     text-align: center;
-    padding-top: 32px;
-    gap: 18px;
+    min-height: clamp(490px, 77svh, 810px);
+    padding: 84px 0 68px;
+    align-content: center;
+    gap: 16px;
   }
   .copy h1 {
-    font-size: min(13.4vw, 74px);
+    font-size: min(12vw, 68px);
+    margin-bottom: 0.1em;
   }
   .stage {
-    width: min(100%, 420px);
+    width: min(98%, 440px);
     margin: auto;
   }
-  .hero {
-    background:
-      radial-gradient(ellipse at 50% 72%, #008aff, transparent 62%),
-      linear-gradient(#164eff, #0036da);
+  .controls {
+    right: 5%;
   }
+}
+
+:global(html):has(.hero),
+:global(body):has(.hero) {
+  background: #fff !important;
+}
+.hero {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hero:active {
+  cursor: grabbing;
 }

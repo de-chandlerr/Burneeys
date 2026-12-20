@@ -1,4 +1,6 @@
 "use client";
+import StoreFooter from "../layout/StoreFooter";
+import InsideGadget from "./InsideGadget";
 import { useRef, useState, useEffect } from "react";
 import { useShopping } from "./useShopping";
 import FeaturedProducts from "./FeaturedProducts";
@@ -13,7 +15,8 @@ export default function Storefront() {
   const header = useRef<{
     showProduct: (name: string, from: HTMLButtonElement) => void;
   }>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const [holding, setHolding] = useState(false);
   const [index, setIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [hidden, setHidden] = useState(false);
@@ -36,13 +39,13 @@ export default function Storefront() {
     };
   }, []);
   useEffect(() => {
-    if (stopped) return;
+    if (stopped || holding) return;
     const timer = setTimeout(
       () => setIndex((i) => (i + 1) % products.length),
       6000,
     );
     return () => clearTimeout(timer);
-  }, [index, stopped]);
+  }, [index, stopped, holding]);
   function select(n: number) {
     setIndex((n + products.length) % products.length);
   }
@@ -60,21 +63,32 @@ export default function Storefront() {
               select(index + (e.key === "ArrowLeft" ? -1 : 1));
             }
           }}
-          onTouchStart={(e) => {
-            const t = e.touches[0];
-            start.current =
-              e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+
+          onPointerDown={(e) => {
+            if (
+              !e.isPrimary ||
+              e.button !== 0 ||
+              (e.target as Element).closest("button")
+            )
+              return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+            setHolding(true);
           }}
-          onTouchCancel={() => {
-            start.current = null;
+          onLostPointerCapture={(e) => {
+            if (start.current?.id === e.pointerId) {
+              start.current = null;
+              setHolding(false);
+            }
           }}
-          onTouchEnd={(e) => {
-            if (!start.current) return;
-            const t = e.changedTouches[0],
-              dx = t.clientX - start.current.x,
-              dy = t.clientY - start.current.y;
+          onPointerUp={(e) => {
+            const origin = start.current;
+            if (!origin || origin.id !== e.pointerId) return;
             start.current = null;
-            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4)
+            setHolding(false);
+            const dx = e.clientX - origin.x,
+              dy = e.clientY - origin.y;
+            if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.35)
               select(index + (dx < 0 ? 1 : -1));
           }}
         >
@@ -90,25 +104,6 @@ export default function Storefront() {
                   </h1>
                 </div>
               </div>
-              <button
-                className={s.cta}
-                onClick={(e) => {
-                  header.current?.showProduct(item.title, e.currentTarget);
-                }}
-              >
-                View product
-                <svg
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  aria-hidden="true"
-                >
-                  <path d="M5 19 19 5M5 5h14v14" />
-                </svg>
-              </button>
             </div>
             <div className={s.stage}>
               <div
@@ -125,21 +120,11 @@ export default function Storefront() {
               aria-label="Previous slide"
               onClick={() => select(index - 1)}
             >
-              ‹
+              ←
             </button>
-            {products.map((p, i) => (
-              <button
-                key={p.id}
-                className={s.dot}
-                aria-label={"Show " + p.title}
-                aria-current={i === index ? "true" : undefined}
-                onClick={() => select(i)}
-              >
-                <span />
-              </button>
-            ))}
+
             <button aria-label="Next slide" onClick={() => select(index + 1)}>
-              ›
+              →
             </button>
           </div>
         </section>
@@ -150,7 +135,13 @@ export default function Storefront() {
           shopping={shopping}
           onView={(name, from) => header.current?.showProduct(name, from)}
         />
+        <InsideGadget
+          onContact={(from) => header.current?.showProduct("Contact us", from)}
+        />
       </main>
+      <StoreFooter
+        onOpen={(name, from) => header.current?.showProduct(name, from)}
+      />
     </>
   );
 }

@@ -1,10 +1,10 @@
 .section {
   background: #f8f7ff;
   color: #0b0814;
-  padding-block: clamp(36px, 5vw, 80px);
+  padding-block: clamp(36px, 3.4vw, 52px);
 }
 .wrap {
-  width: min(90%, 1440px);
+  width: min(92%, 1320px);
   margin: auto;
 }
 .section button {
@@ -28,10 +28,10 @@
   gap: 8px;
 }
 .heading {
-  margin-bottom: clamp(18px, 2vw, 32px);
+  margin-bottom: clamp(12px, 1vw, 18px);
 }
 .heading h2 {
-  font-size: clamp(21px, 3.2vw, 48px);
+  font-size: clamp(21px, 2.65vw, 40px);
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.1;
@@ -41,7 +41,7 @@
 .heading button {
   color: #154ce0;
   font-weight: 700;
-  font-size: clamp(14px, 1.6vw, 22px);
+  font-size: clamp(14px, 1.5vw, 17px);
   min-height: 44px;
   white-space: nowrap;
   gap: 5px;
@@ -53,14 +53,14 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(14px, 1.8vw, 28px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1vw, 18px);
 }
 .section .card {
   display: block;
   position: relative;
   overflow: hidden;
-  border-radius: clamp(16px, 1.6vw, 26px);
+  border-radius: clamp(14px, 1.3vw, 18px);
   isolation: isolate;
   background: #e6ebff;
   aspect-ratio: 1.08;
@@ -81,24 +81,12 @@
   top: 6%;
   left: 6%;
   right: 6%;
-  font-size: clamp(15px, 6.4cqw, 30px);
+  font-size: clamp(15px, 7.2cqw, 22px);
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.028em;
   align-items: flex-start;
   gap: 4px;
-}
-@media (max-width: 760px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .section .card {
-    aspect-ratio: 0.76;
-  }
-  .card span {
-    font-size: clamp(14px, 8.1cqw, 24px);
-  }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card,
@@ -117,5 +105,21 @@
   }
   .section button:hover svg {
     transform: translate(2px, -2px);
+  }
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .section .card {
+    aspect-ratio: 1;
+  }
+  .card span {
+    font-size: clamp(12px, 7.6cqw, 18px);
+  }
+  .section {
+    padding-block: 24px;
   }
 }

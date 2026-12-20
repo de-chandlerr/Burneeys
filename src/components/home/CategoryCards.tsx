@@ -3,12 +3,10 @@ import { categories } from "./products";
 import s from "./CategoryCards.module.css";
 
 const artwork: Record<string, string> = {
-  "Time & Motion": "time",
-  "Light & Glow": "glow",
-  "Desk Gadgets": "desk",
-  "Sound Reactive": "sound",
-  "Fun & Quirky": "fun",
-  "Experimental Tech": "experimental",
+  "Home & Decor": "time",
+  "Desk Essentials": "desk",
+  "Lights & Displays": "sound",
+  "Fun & Gifts": "fun",
 };
 
 function Arrow() {

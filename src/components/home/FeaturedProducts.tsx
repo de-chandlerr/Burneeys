@@ -3,12 +3,7 @@ import { products } from "./products";
 import type { Shopping } from "./useShopping";
 import s from "./FeaturedProducts.module.css";
 
-// Preview prices in Sri Lankan rupees. Replace before launch.
-const prices: Record<string, number> = {
-  clock: 8990,
-  hourglass: 5490,
-  visualizer: 6990,
-};
+import { prices } from "./prices";
 function Icon({ name }: { name: "heart" | "bag" | "check" }) {
   return (
     <svg
@@ -46,7 +41,15 @@ export default function FeaturedProducts({
   return (
     <section className={s.shelf} aria-labelledby="featured-title">
       <div className={s.wrap}>
-        <h2 id="featured-title">Featured products</h2>
+        <div className={s.lead}>
+          <h2 id="featured-title">Featured products</h2>
+          <button
+            type="button"
+            onClick={(e) => onView("All products", e.currentTarget)}
+          >
+            View all <span aria-hidden="true">→</span>
+          </button>
+        </div>
         <div className={s.grid}>
           {products.map(({ id, title }) => {
             const added = cart.includes(id);
@@ -85,6 +88,7 @@ export default function FeaturedProducts({
                   onClick={() => toggleCart(id)}
                 >
                   <Icon name={added ? "check" : "bag"} />
+                  {added ? "Remove from cart" : "Add to cart"}
                 </button>
               </article>
             );
