@@ -557,3 +557,17 @@
     min-height: 29px;
   }
 }
+.header[data-catalogue="true"] {
+  background: #080d26;
+}
+.header[data-catalogue="true"] .nav {
+  position: relative;
+  top: auto;
+}
+.header[data-catalogue="true"] .panel {
+  top: 100%;
+}
+.links a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}

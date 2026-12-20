@@ -31,27 +31,35 @@ function Icon({ name }: { name: "heart" | "bag" | "check" }) {
 }
 
 export default function FeaturedProducts({
+  entries,
   shopping,
   onView,
 }: {
+  entries?: typeof products;
   shopping: Shopping;
   onView: (name: string, from: HTMLButtonElement) => void;
 }) {
   const { saved, cart, toggleSaved, toggleCart } = shopping;
   return (
-    <section className={s.shelf} aria-labelledby="featured-title">
+    <section
+      className={s.shelf}
+      aria-label={entries ? "Products" : undefined}
+      aria-labelledby={entries ? undefined : "featured-title"}
+    >
       <div className={s.wrap}>
-        <div className={s.lead}>
-          <h2 id="featured-title">Featured products</h2>
-          <button
-            type="button"
-            onClick={(e) => onView("All products", e.currentTarget)}
-          >
-            View all <span aria-hidden="true">→</span>
-          </button>
-        </div>
+        {!entries && (
+          <div className={s.lead}>
+            <h2 id="featured-title">Featured products</h2>
+            <button
+              type="button"
+              onClick={(e) => onView("All products", e.currentTarget)}
+            >
+              View all <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        )}
         <div className={s.grid}>
-          {products.map(({ id, title }) => {
+          {(entries ?? products).map(({ id, title }) => {
             const added = cart.includes(id);
             return (
               <article className={s.card} key={id} data-product={id}>
