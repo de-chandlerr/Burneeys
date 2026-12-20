@@ -75,6 +75,11 @@ export default function StoreHeader({
   const router = useRouter();
   const present = useCallback(
     (name: string, from: HTMLButtonElement) => {
+      if (name === "Account") {
+        setPanel("");
+        router.push("/auth");
+        return;
+      }
       const product = items.find((item) => item.title === name);
       if (product) {
         setPanel("");
@@ -144,14 +149,13 @@ export default function StoreHeader({
     return (
       <button
         aria-label={label + (count ? ", " + count : "")}
-        aria-expanded={label === "Account" ? panel === label : undefined}
         aria-haspopup={label === "Cart" ? "dialog" : undefined}
         onClick={(e) => {
           if (label === "Cart") launch(basket.current, e.currentTarget);
           else if (label === "Wishlist") {
             setPanel("");
             router.push("/wishlist");
-          } else open(label);
+          } else present(label, e.currentTarget);
         }}
       >
         <Icon name={icon} />
