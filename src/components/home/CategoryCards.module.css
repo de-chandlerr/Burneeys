@@ -1,0 +1,125 @@
+.section {
+  background: #f8f7ff;
+  color: #0b0814;
+  padding-block: clamp(36px, 3.4vw, 52px);
+}
+.wrap {
+  width: min(92%, 1320px);
+  margin: auto;
+}
+.section button {
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.section button:focus-visible {
+  outline: 3px solid #154ce0;
+  outline-offset: 4px;
+}
+.heading,
+.heading button,
+.card span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.heading {
+  margin-bottom: clamp(12px, 1vw, 18px);
+}
+.heading h2 {
+  font-size: clamp(21px, 2.65vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin: 0;
+  color: inherit;
+}
+.heading button {
+  color: #154ce0;
+  font-weight: 700;
+  font-size: clamp(14px, 1.5vw, 17px);
+  min-height: 44px;
+  white-space: nowrap;
+  gap: 5px;
+}
+.section svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1vw, 18px);
+}
+.section .card {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: clamp(14px, 1.3vw, 18px);
+  isolation: isolate;
+  background: #e6ebff;
+  aspect-ratio: 1.08;
+  width: 100%;
+  text-align: left;
+  container-type: inline-size;
+}
+.card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.card span {
+  position: absolute;
+  top: 6%;
+  left: 6%;
+  right: 6%;
+  font-size: clamp(15px, 7.2cqw, 22px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+  align-items: flex-start;
+  gap: 4px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card,
+  .card img,
+  .section svg {
+    transition:
+      transform 0.28s ease,
+      box-shadow 0.28s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px #0b081419;
+  }
+  .card:hover img {
+    transform: scale(1.035);
+  }
+  .section button:hover svg {
+    transform: translate(2px, -2px);
+  }
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .section .card {
+    aspect-ratio: 1;
+  }
+  .card span {
+    font-size: clamp(12px, 7.6cqw, 18px);
+  }
+  .section {
+    padding-block: 24px;
+  }
+}

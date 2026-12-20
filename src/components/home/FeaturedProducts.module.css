@@ -1,0 +1,198 @@
+.shelf {
+  color: #0b0814;
+  background: #f8f7ff;
+  padding: 0 0 clamp(40px, 5vw, 80px);
+}
+.wrap {
+  width: min(92%, 1320px);
+  margin: auto;
+}
+.lead,
+.lead button,
+.shelf .bag,
+.shelf .heart {
+  display: flex;
+  align-items: center;
+}
+.lead {
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: clamp(12px, 1vw, 18px);
+}
+.lead h2 {
+  font-size: clamp(21px, 2.65vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.shelf button {
+  border: none;
+  background: none;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.shelf button:focus-visible {
+  outline: 3px solid #6730df;
+  outline-offset: 3px;
+}
+.lead button {
+  font-size: clamp(14px, 1.5vw, 17px);
+  color: #154ce0;
+  gap: 5px;
+  white-space: nowrap;
+  min-height: 44px;
+  font-weight: 700;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(12px, 1vw, 18px);
+}
+.card {
+  position: relative;
+  min-width: 0;
+  padding: clamp(8px, 0.75vw, 12px);
+  border: 1px solid #dddeee;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 5px 18px #15134b08;
+  container-type: inline-size;
+}
+.card .view {
+  width: 100%;
+  text-align: left;
+  display: block;
+  border-radius: 12px;
+}
+.art {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 70%, white, #e9ebfa);
+  aspect-ratio: 1.13;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.art svg {
+  max-width: 94%;
+  filter: drop-shadow(0 9px 6px #191d432b);
+}
+.name,
+.price {
+  display: block;
+  font-weight: 700;
+  font-size: clamp(14px, 7.9cqw, 20px);
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  margin: 4% 3% 0;
+}
+.price {
+  margin-top: 1%;
+  color: #154ce0;
+}
+.shelf .bag,
+.shelf .heart {
+  min-height: 44px;
+  justify-content: center;
+}
+.shelf .heart {
+  position: absolute;
+  right: 4%;
+  top: 3%;
+  width: 44px;
+  border-radius: 50%;
+}
+.heart[aria-pressed="true"] svg {
+  fill: #7c3aed;
+  color: #7c3aed;
+}
+.shelf .bag {
+  margin-top: 6%;
+  width: 100%;
+  background: #1554f8;
+  color: white;
+  border-radius: 12px;
+  gap: 8px;
+  font-size: clamp(13px, 6.3cqw, 16px);
+  font-weight: 600;
+  padding: 9px 0;
+}
+.bag svg {
+  width: 21px;
+  height: 21px;
+}
+.shelf .bag[data-added="true"] {
+  background: #0b0814;
+}
+@media (hover: hover) {
+  .shelf .bag:hover {
+    background: #123ec9;
+  }
+  .shelf .heart:hover {
+    background: white;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .art svg {
+    transition: transform 0.3s;
+  }
+  .view:hover .art svg {
+    transform: scale(1.04);
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+}
+.shelf .view {
+  margin-bottom: auto;
+}
+@media (max-width: 999px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1140px) {
+  .shelf .heart {
+    top: 4px;
+    right: 4px;
+    width: 34px;
+    min-height: 34px;
+  }
+  .heart svg {
+    width: 18px;
+  }
+  .art svg {
+    max-width: 84%;
+    margin-top: 9%;
+  }
+  .shelf .bag {
+    gap: 4px;
+  }
+  .bag svg {
+    width: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .shelf .bag svg {
+    display: none;
+  }
+  .name,
+  .price {
+    font-size: 13px;
+  }
+}

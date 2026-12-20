@@ -1,0 +1,148 @@
+.hero {
+  overflow: hidden;
+  isolation: isolate;
+  color: white;
+  background:
+    radial-gradient(ellipse at 74% 55%, #008aff 0%, transparent 55%),
+    linear-gradient(125deg, #154eff, #003dea 54%, #2563ff);
+}
+.content {
+  width: min(90%, 1440px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 49% 51%;
+  align-items: center;
+  padding-block: min(1.8vw, 29px) min(3vw, 48px);
+}
+.copy {
+  position: relative;
+  z-index: 1;
+}
+.copy p {
+  font-size: clamp(14px, 1.65vw, 26px);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+.copy h1 {
+  font-size: min(8.1vw, 130px);
+  line-height: 0.97;
+  letter-spacing: -0.052em;
+  font-weight: 800;
+  margin: 0.32em 0 0.46em;
+  color: inherit;
+}
+.copy button {
+  background: #f8f7ff;
+  color: #0b0814;
+  font: inherit;
+  font-weight: 700;
+  font-size: clamp(17px, 1.6vw, 25px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  border: 0;
+  border-radius: 14px;
+  padding: 0.65em 1.35em;
+  min-height: 48px;
+  cursor: pointer;
+}
+.copy button:hover {
+  background: #00d9ff;
+}
+.copy button:focus-visible {
+  outline: 3px solid #0b0814;
+  outline-offset: 4px;
+}
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.stage img {
+  width: 78%;
+  height: auto;
+  display: block;
+  position: relative;
+}
+.stage::after {
+  content: "";
+  position: absolute;
+  bottom: -4%;
+  width: 60%;
+  height: 7%;
+  background: radial-gradient(ellipse, #08105bb3, transparent 70%);
+  filter: blur(4px);
+  z-index: -1;
+}
+.waves {
+  position: absolute;
+  width: 148%;
+  aspect-ratio: 1;
+  z-index: -2;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle closest-side,
+    transparent 0%,
+    #d4faff18 10.5%,
+    #cceaff42 11.1%,
+    transparent 11.55%
+  );
+  mask-image: radial-gradient(circle closest-side, black 54%, transparent 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage img {
+    animation: lift 3.8s ease-in-out;
+  }
+  .waves {
+    animation: pulse 2s ease-in-out 2;
+  }
+  .copy button svg {
+    transition: transform 0.2s;
+  }
+  .copy button:hover svg {
+    transform: translate(2px, -2px);
+  }
+}
+@keyframes lift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  32% {
+    transform: translateY(-3%) rotate(2deg);
+  }
+  72% {
+    transform: translateY(1%);
+  }
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+    opacity: 0.7;
+  }
+}
+@media (max-width: 700px) {
+  .content {
+    grid-template-columns: 100%;
+    text-align: center;
+    gap: 26px;
+    padding-block: 36px 38px;
+  }
+  .copy h1 {
+    font-size: min(15vw, 78px);
+  }
+  .stage {
+    width: min(100%, 420px);
+    margin: auto;
+  }
+  .stage img {
+    width: 79%;
+  }
+  .hero {
+    background:
+      radial-gradient(ellipse at 50% 76%, #008aff, transparent 59%),
+      linear-gradient(#154eff, #003dea);
+  }
+}
