@@ -1,4 +1,6 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { useCallback } from "react";
 
 import { useShopping, type Shopping } from "../home/useShopping";
 import CategoryMenu from "./CategoryMenu";
@@ -55,8 +57,10 @@ import { categories, products as items } from "../home/products";
 
 export default function StoreHeader({
   ref,
+  catalogue = false,
   shopping,
 }: {
+  catalogue?: boolean;
   shopping?: Shopping;
   ref?: Ref<{ showProduct: (name: string, from: HTMLButtonElement) => void }>;
 }) {
@@ -66,21 +70,35 @@ export default function StoreHeader({
   const { cart, saved, toggleCart, toggleSaved } = shopping ?? local;
   const trigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  function present(name: string, from: HTMLButtonElement) {
-    trigger.current = from;
+  const router = useRouter();
+  const present = useCallback(
+    (name: string, from: HTMLButtonElement) => {
+      if (name === "All products" || categories.includes(name)) {
+        setPanel("");
+        router.push(
+          name === "All products"
+            ? "/shop"
+            : "/shop?category=" + encodeURIComponent(name),
+        );
+        window.scrollTo(0, 0);
+        return;
+      }
+      trigger.current = from;
 
-    setPanel(name);
-    requestAnimationFrame(() => {
-      heading.current?.focus({ preventScroll: true });
-      heading.current?.closest("header")?.scrollIntoView({ block: "start" });
-    });
-  }
+      setPanel(name);
+      requestAnimationFrame(() => {
+        heading.current?.focus({ preventScroll: true });
+        heading.current?.closest("header")?.scrollIntoView({ block: "start" });
+      });
+    },
+    [router],
+  );
   useImperativeHandle(
     ref,
     () => ({
       showProduct: present,
     }),
-    [],
+    [present],
   );
 
   function close() {
@@ -238,7 +256,7 @@ export default function StoreHeader({
     };
   }, [panel]);
   return (
-    <header ref={root} className={s.header}>
+    <header ref={root} data-catalogue={catalogue} className={s.header}>
       <div className={s.notice}>
         <div className={s.track}>
           {[0, 1].map((i) => (
@@ -290,7 +308,13 @@ export default function StoreHeader({
             >
               Home
             </Link>
-            <button onClick={() => open("All products")}>Shop All</button>
+            <Link
+              href="/shop"
+              aria-current={catalogue ? "page" : undefined}
+              onClick={() => setPanel("")}
+            >
+              Shop All
+            </Link>
             <div
               className={s.dropdown}
               onPointerEnter={(e) => {
@@ -503,7 +527,9 @@ export default function StoreHeader({
           >
             Home
           </Link>
-          <button onClick={() => choose("All products")}>Shop All</button>
+          <Link href="/shop" onClick={() => menu.current?.close()}>
+            Shop All
+          </Link>
           <details>
             <summary>
               Categories <Icon name="down" />

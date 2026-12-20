@@ -21,9 +21,11 @@ const notes = {
 type Topic = keyof typeof notes;
 
 function jump(top: boolean) {
-  const target = document.querySelector<HTMLElement>(
-    top ? 'header a[aria-label="Burneeys home"]' : "#categories-title",
-  );
+  const target = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      top ? 'header a[aria-label="Burneeys home"]' : "#categories-title",
+    ),
+  ).find((el) => el.getClientRects().length > 0);
   if (target && !top) target.tabIndex = -1;
   target?.focus({ preventScroll: true });
   const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -82,7 +84,23 @@ export default function StoreFooter({
               >
                 Shop all
               </button>
-              <button type="button" onClick={() => jump(false)}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    document
+                      .getElementById("categories-title")
+                      ?.getClientRects().length
+                  )
+                    jump(false);
+                  else {
+                    const btn = document.getElementById("quick-category");
+                    btn?.scrollIntoView({ block: "center" });
+                    btn?.focus();
+                    btn?.click();
+                  }
+                }}
+              >
                 Categories
               </button>
               {info("Delivery")}
