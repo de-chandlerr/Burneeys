@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-type Selections = { cart: string[]; saved: string[] };
-const empty: Selections = { cart: [], saved: [] };
-// Tab-local preview state shared across client-side routes. Refresh clears it.
+type Line = { id: string; finish: string; quantity: number };
+type Selections = { lines: Line[]; saved: string[] };
+const empty: Selections = { lines: [], saved: [] };
 let current = empty;
 const listeners = new Set<() => void>();
 function subscribe(fn: () => void) {
@@ -10,13 +10,19 @@ function subscribe(fn: () => void) {
     listeners.delete(fn);
   };
 }
-function toggle(key: keyof Selections, id: string) {
-  const list = current[key];
-  current = {
-    ...current,
-    [key]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
-  };
+function patch(change: Partial<Selections>) {
+  current = { ...current, ...change };
   listeners.forEach((fn) => fn());
+}
+function add(id: string, finish: string, quantity: number) {
+  const found = current.lines.find((l) => l.id === id && l.finish === finish);
+  patch({
+    lines: found
+      ? current.lines.map((l) =>
+          l === found ? { ...l, quantity: l.quantity + quantity } : l,
+        )
+      : [...current.lines, { id, finish, quantity }],
+  });
 }
 export function useShopping() {
   const data = useSyncExternalStore(
@@ -26,8 +32,18 @@ export function useShopping() {
   );
   return {
     ...data,
-    toggleSaved: (id: string) => toggle("saved", id),
-    toggleCart: (id: string) => toggle("cart", id),
+    cart: data.lines.map((l) => l.id),
+    add,
+    toggleSaved: (id: string) =>
+      patch({
+        saved: current.saved.includes(id)
+          ? current.saved.filter((x) => x !== id)
+          : [...current.saved, id],
+      }),
+    toggleCart: (id: string) =>
+      current.lines.some((l) => l.id === id)
+        ? patch({ lines: current.lines.filter((l) => l.id !== id) })
+        : add(id, "Black", 1),
   };
 }
 export type Shopping = ReturnType<typeof useShopping>;

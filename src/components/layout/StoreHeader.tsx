@@ -67,12 +67,19 @@ export default function StoreHeader({
   const [panel, setPanel] = useState("");
   const [query, setQuery] = useState("");
   const local = useShopping();
-  const { cart, saved, toggleCart, toggleSaved } = shopping ?? local;
+  const { cart, lines, saved, toggleCart, toggleSaved } = shopping ?? local;
   const trigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
   const present = useCallback(
     (name: string, from: HTMLButtonElement) => {
+      const product = items.find((item) => item.title === name);
+      if (product) {
+        setPanel("");
+        router.push("/shop/" + product.id);
+        window.scrollTo(0, 0);
+        return;
+      }
       if (name === "All products" || categories.includes(name)) {
         setPanel("");
         router.push(
@@ -394,7 +401,11 @@ export default function StoreHeader({
             </button>
             {control("Account", "user")}
             {control("Wishlist", "heart", saved.length || undefined)}
-            {control("Cart", "cart", cart.length)}
+            {control(
+              "Cart",
+              "cart",
+              lines.reduce((n, l) => n + l.quantity, 0),
+            )}
           </div>
         </div>
       </nav>
@@ -434,8 +445,8 @@ export default function StoreHeader({
                 {panel === "Cart" && (
                   <strong>
                     Rs.{" "}
-                    {cart
-                      .reduce((sum, id) => sum + (prices[id] ?? 0), 0)
+                    {lines
+                      .reduce((sum, l) => sum + prices[l.id] * l.quantity, 0)
                       .toLocaleString("en-US")}
                   </strong>
                 )}
@@ -473,9 +484,20 @@ export default function StoreHeader({
                       ) : (
                         <button
                           style={{ fontWeight: 700, textAlign: "left" }}
-                          onClick={() => open(item.title)}
+                          onClick={(e) => present(item.title, e.currentTarget)}
                         >
                           {item.title}
+                          {panel === "Cart" &&
+                            lines
+                              .filter((l) => l.id === item.id)
+                              .map((l) => (
+                                <small
+                                  key={l.finish}
+                                  style={{ display: "block" }}
+                                >
+                                  {l.finish} × {l.quantity}
+                                </small>
+                              ))}
                         </button>
                       )}
                     </div>
