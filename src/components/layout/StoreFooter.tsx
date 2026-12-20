@@ -11,7 +11,7 @@ const notes = {
   ],
   Privacy: [
     "Privacy",
-    "This storefront is a preview. Your cart and wishlist selections reset when you refresh the page. The full privacy policy is pending.",
+    "This storefront is a preview. Your cart and wishlist are saved in this browser until you remove them or clear site data. The full privacy policy is pending.",
   ],
   Terms: [
     "Terms",
