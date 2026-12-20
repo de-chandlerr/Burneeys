@@ -1,5 +1,6 @@
 "use client";
 
+import { useShopping, type Shopping } from "../home/useShopping";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, useImperativeHandle, type Ref } from "react";
@@ -37,32 +38,29 @@ function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 
-const links = ["New arrivals", "Audio", "Wearables", "Accessories", "Deals"];
-const items = [
-  { id: "speaker", title: "Pocket Speaker", group: "Audio", deal: true },
-  { id: "headphones", title: "Studio Headphones", group: "Audio", deal: false },
-  { id: "watch", title: "Active Watch", group: "Wearables", deal: false },
-  { id: "camera", title: "Mini Camera", group: "Accessories", deal: true },
-];
-
+import Gadget from "../home/Gadget";
+import { categories, products as items } from "../home/products";
+const links = ["New Arrivals", "Best Sellers", "Trending", "Deals"];
 export default function StoreHeader({
   ref,
+  shopping,
 }: {
-  ref?: Ref<{ showAudio: (from: HTMLButtonElement) => void }>;
+  shopping?: Shopping;
+  ref?: Ref<{ showProduct: (name: string, from: HTMLButtonElement) => void }>;
 }) {
   const [panel, setPanel] = useState("");
   const [query, setQuery] = useState("");
-  const [cart, setCart] = useState<string[]>([]);
-  const [saved, setSaved] = useState<string[]>([]);
+  const local = useShopping();
+  const { cart, saved, toggleCart, toggleSaved } = shopping ?? local;
   const trigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useImperativeHandle(
     ref,
     () => ({
-      showAudio(from) {
+      showProduct(name, from) {
         trigger.current = from;
         setQuery("");
-        setPanel("Audio");
+        setPanel(name);
         requestAnimationFrame(() => {
           heading.current?.focus({ preventScroll: true });
           heading.current
@@ -89,16 +87,10 @@ export default function StoreHeader({
       requestAnimationFrame(() => heading.current?.focus());
   }
 
-  function toggle(list: string[], id: string) {
-    return list.includes(id)
-      ? list.filter((value) => value !== id)
-      : [...list, id];
-  }
-
   const results = items.filter((item) => {
     switch (panel) {
       case "Search":
-        return (item.title + " " + item.group)
+        return (item.title + " " + item.groups.join(" "))
           .toLowerCase()
           .includes(query.trim().toLowerCase());
       case "Wishlist":
@@ -106,11 +98,16 @@ export default function StoreHeader({
       case "Cart":
         return cart.includes(item.id);
       case "Deals":
-        return item.deal;
-      case "New arrivals":
+        return false;
+      case "Best Sellers":
+        return false;
+      case "Trending":
+        return false;
+      case "All products":
+      case "New Arrivals":
         return true;
       default:
-        return item.group === panel;
+        return item.groups.includes(panel) || item.title === panel;
     }
   });
 
@@ -213,7 +210,20 @@ export default function StoreHeader({
             </button>
             {panel === "Menu" || panel === "Categories" ? (
               <div className={s.options}>
-                {nav}
+                {panel === "Categories" ? (
+                  categories.map((c) => (
+                    <button key={c} onClick={() => open(c)}>
+                      {c}
+                    </button>
+                  ))
+                ) : (
+                  <>
+                    <button onClick={() => open("Categories")}>
+                      Categories
+                    </button>
+                    {nav}
+                  </>
+                )}
                 {panel === "Menu" && (
                   <>
                     <button onClick={() => open("Wishlist")}>
@@ -227,6 +237,11 @@ export default function StoreHeader({
               <p>Sign-in will be available when accounts are connected.</p>
             ) : (
               <div className={s.results}>
+                {items.map((item) =>
+                  item.title === panel ? (
+                    <p key={item.id}>{item.description}</p>
+                  ) : null,
+                )}
                 <p role="status">
                   {results.length
                     ? results.length +
@@ -234,28 +249,47 @@ export default function StoreHeader({
                       (results.length === 1 ? "" : "s")
                     : panel === "Wishlist" || panel === "Cart"
                       ? "No items yet. Try New arrivals."
-                      : "No matches. Try speaker, headphones, watch or camera."}
+                      : panel === "Search"
+                        ? "Try clock, hourglass or visualizer."
+                        : "No items here yet. Try New Arrivals."}
                 </p>
                 {results.map((item) => (
                   <div className={s.product} key={item.id}>
-                    <Image
-                      src={"/design-system/" + item.id + ".svg"}
-                      width={52}
-                      height={52}
-                      alt=""
-                    />
-                    <strong>{item.title}</strong>
+                    <div
+                      style={{
+                        width:
+                          panel === item.title
+                            ? "min(24vw,160px)"
+                            : "min(13vw,68px)",
+                        background: "#2563ff",
+                        borderRadius: 10,
+                      }}
+                    >
+                      <Gadget id={item.id} paused />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      {panel === item.title ? (
+                        <strong>{item.groups[0]}</strong>
+                      ) : (
+                        <button
+                          style={{ fontWeight: 700, textAlign: "left" }}
+                          onClick={() => open(item.title)}
+                        >
+                          {item.title}
+                        </button>
+                      )}
+                    </div>
                     <button
                       aria-label={"Save " + item.title}
                       aria-pressed={saved.includes(item.id)}
-                      onClick={() => setSaved((old) => toggle(old, item.id))}
+                      onClick={() => toggleSaved(item.id)}
                     >
                       <Icon name="heart" />
                     </button>
                     <button
                       aria-label={"Cart, " + item.title}
                       aria-pressed={cart.includes(item.id)}
-                      onClick={() => setCart((old) => toggle(old, item.id))}
+                      onClick={() => toggleCart(item.id)}
                     >
                       <Icon name="bag" />
                     </button>

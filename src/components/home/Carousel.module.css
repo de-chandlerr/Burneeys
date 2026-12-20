@@ -1,0 +1,163 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 75% 50%, #008aff, transparent 54%),
+    linear-gradient(120deg, #154eff, #063edc 53%, #2563ff);
+  touch-action: pan-y pinch-zoom;
+}
+.content {
+  width: min(90%, 1440px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 49% 51%;
+  align-items: center;
+  padding-block: clamp(20px, 2vw, 36px) 0;
+}
+.copy {
+  z-index: 1;
+}
+.copy p {
+  font-size: clamp(14px, 1.6vw, 25px);
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin: 0;
+}
+.copy h1 {
+  font-size: min(7vw, 112px);
+  line-height: 0.99;
+  letter-spacing: -0.052em;
+  font-weight: 800;
+  color: white;
+  margin: 0.31em 0 0.45em;
+}
+.hero button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 0;
+}
+.hero button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #101122;
+}
+.cta {
+  background: #f8f7ff;
+  color: #0b0814;
+  border-radius: 14px;
+  gap: 0.45em;
+  font: inherit;
+  font-size: clamp(16px, 1.6vw, 25px);
+  padding: 0.65em 1.25em;
+  font-weight: 700;
+}
+.cta:hover {
+  background: #00d9ff;
+}
+.stage {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.art {
+  width: 100%;
+}
+.waves {
+  position: absolute;
+  width: 148%;
+  aspect-ratio: 1;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    circle closest-side,
+    transparent 0%,
+    #d4faff18 10.5%,
+    #cceaff50 11.1%,
+    transparent 11.55%
+  );
+  mask-image: radial-gradient(circle closest-side, black 54%, transparent 100%);
+}
+.controls {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 16px;
+}
+.controls button {
+  color: white;
+  border-radius: 50%;
+  font: 28px/1 Arial;
+  width: 44px;
+  background: transparent;
+  padding: 0;
+}
+.controls button:hover {
+  background: #0002;
+}
+.dot span {
+  width: 10px;
+  height: 10px;
+  border-radius: 10px;
+  background: #fff9;
+}
+.dot[aria-current] span {
+  width: 32px;
+  background: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro {
+    animation: enter 0.45s ease-out;
+  }
+  .art {
+    animation: appear 0.52s ease-out;
+  }
+  .waves {
+    animation: pulse 3s ease-in-out infinite alternate;
+  }
+  .dot span {
+    transition: width 0.3s;
+  }
+}
+@keyframes pulse {
+  to {
+    transform: scale(1.08);
+    opacity: 0.72;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.95);
+  }
+}
+@media (max-width: 700px) {
+  .content {
+    grid-template-columns: 100%;
+    text-align: center;
+    padding-top: 32px;
+    gap: 18px;
+  }
+  .copy h1 {
+    font-size: min(13.4vw, 74px);
+  }
+  .stage {
+    width: min(100%, 420px);
+    margin: auto;
+  }
+  .hero {
+    background:
+      radial-gradient(ellipse at 50% 72%, #008aff, transparent 62%),
+      linear-gradient(#164eff, #0036da);
+  }
+}
