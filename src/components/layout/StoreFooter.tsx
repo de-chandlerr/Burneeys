@@ -13,7 +13,7 @@ const notes = {
   ],
   Privacy: [
     "Privacy",
-    "This storefront is a preview. Your cart and wishlist are saved in this browser until you remove them or clear site data. The full privacy policy is pending.",
+    "This storefront is a preview. Guest carts and wishlists are stored in this browser. Signing in merges them into your account so they’re available across devices. The full privacy policy is pending.",
   ],
   Terms: [
     "Terms",
