@@ -113,19 +113,39 @@ export async function POST(req: NextRequest) {
     const old = await currentTokenHash();
     const value = randomBytes(32).toString("base64url");
     const expires = new Date(Date.now() + 7 * 86400000);
-    await db.$transaction([
-      db.session.deleteMany({
+    const created = await db.$transaction(async (tx) => {
+      // Serialize login with password changes, then recheck the verified password version.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id=${user.id} FOR UPDATE`;
+      const current = await tx.user.findUnique({
+        where: { id: user.id },
+        select: {
+          email: true,
+          emailVerified: true,
+          disabledAt: true,
+          passwordHash: true,
+        },
+      });
+      if (
+        !current?.emailVerified ||
+        current.disabledAt ||
+        current.email !== email ||
+        current.passwordHash !== user.passwordHash
+      )
+        return false;
+      await tx.session.deleteMany({
         where: {
           OR: [
             { userId: user.id, expires: { lte: new Date() } },
             ...(old ? [{ sessionToken: old }] : []),
           ],
         },
-      }),
-      db.session.create({
+      });
+      await tx.session.create({
         data: { sessionToken: digest(value), expires, userId: user.id },
-      }),
-    ]);
+      });
+      return true;
+    });
+    if (!created) return reply({ error: "Incorrect email or password." }, 401);
     attempts.delete(key);
     return result(value, expires);
   } catch {

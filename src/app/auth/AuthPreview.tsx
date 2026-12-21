@@ -6,34 +6,37 @@ import s from "./Auth.module.css";
 
 import { passwordHint } from "../../lib/auth/policy";
 type Ticket = { id: string };
-async function register(data: Record<string, string>) {
-  const response = await fetch("/api/auth/register", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
+async function register(data: Record<string, string>, recovery = false) {
+  const response = await fetch(
+    recovery ? "/api/auth/recovery" : "/api/auth/register",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    },
+  );
   const result = await response.json().catch(() => null);
   if (!response.ok || !result)
-    throw new Error(result?.error || "Local registration unavailable.");
+    throw new Error(result?.error || "Request failed. Try again.");
   return result;
 }
 type Mode = "login" | "join" | "recover" | "verify" | "reset" | "done";
-const codes = { Email: "482917", SMS: "628315" };
+type Channel = "Email" | "SMS";
 function Verify({
   initial,
-  channel,
+  recovery,
   next,
   back,
 }: {
   initial: Ticket | null;
-  channel: keyof typeof codes;
-  next: () => void;
+  recovery: boolean;
+  next: (token: string) => void;
   back: () => void;
 }) {
   const [digits, set] = useState<string[]>(Array(6).fill("")),
     [result, mark] = useState(""),
     [time, tick] = useState(30),
-    [resent, resend] = useState(0);
+    grant = useRef("");
   const [ticket, update] = useState(initial);
   const [waiting, wait] = useState(false);
   const [message, say] = useState("");
@@ -42,17 +45,23 @@ function Verify({
     wait(true);
     say("");
     try {
-      const data = await register({
-        action,
-        id: ticket.id,
-        code: digits.join(""),
-      });
+      const data = await register(
+        {
+          action,
+          id: ticket.id,
+          code: digits.join(""),
+        },
+        recovery,
+      );
       if (action === "verify") {
-        if (data.created !== true) throw new Error("Verification failed.");
+        if (recovery && typeof data.token === "string")
+          grant.current = data.token;
+        else if (recovery || data.created !== true)
+          throw new Error("Verification failed.");
         mark("good");
       } else {
         update(data);
-        say("New code sent. Use the latest email.");
+        say("Use the latest code if you receive an email.");
         tick(30);
         set(Array(6).fill(""));
         refs.current[0]?.focus();
@@ -64,7 +73,6 @@ function Verify({
       wait(false);
     }
   }
-  const code = ticket ? "" : String(Number(codes[channel]) + resent);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => {
     refs.current[0]?.focus({ preventScroll: true });
@@ -78,7 +86,7 @@ function Verify({
   useEffect(() => {
     if (!result) return;
     const timer = setTimeout(() => {
-      if (result === "good") next();
+      if (result === "good") next(grant.current);
       else {
         set(Array(6).fill(""));
         mark("");
@@ -101,26 +109,16 @@ function Verify({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (ticket) {
-          if (digits.every(Boolean)) void challenge("verify");
-          return;
-        }
-        if (!result && digits.every(Boolean))
-          mark(digits.join("") === code ? "good" : "bad");
+        if (digits.every(Boolean)) void challenge("verify");
       }}
     >
-      <h1>Check your {channel === "Email" ? "email" : "phone"}</h1>
-      {ticket ? (
-        <p>
-          Enter the six-digit code we emailed you. It expires in 5 minutes.
-          Check your spam folder too.
-        </p>
-      ) : (
-        <p>
-          {resent ? "New demo code" : "Demo " + channel + " code"} <b>{code}</b>
-          . No message was sent.
-        </p>
-      )}
+      <h1>Check your email</h1>
+      <p>
+        {recovery
+          ? "If this email belongs to a verified account, we’ll send a six-digit code."
+          : "Enter the six-digit code we emailed you."}{" "}
+        It expires in 5 minutes. Check your spam folder too.
+      </p>
       <div className={s.boxes} data-result={result}>
         {digits.map((d, i) => (
           <label key={i} style={{ animationDelay: i * 85 + "ms" }}>
@@ -176,16 +174,7 @@ function Verify({
         <button
           type="button"
           disabled={waiting || !!time || !!result}
-          onClick={() => {
-            if (ticket) {
-              void challenge("resend");
-              return;
-            }
-            resend(resent + 1);
-            tick(30);
-            set(Array(6).fill(""));
-            refs.current[0]?.focus();
-          }}
+          onClick={() => void challenge("resend")}
         >
           Resend code{time ? " in 0:" + String(time).padStart(2, "0") : ""}
         </button>{" "}
@@ -205,7 +194,7 @@ export default function AuthPreview() {
     [show, reveal] = useState(false),
     [err, error] = useState(""),
     [fall, breakField] = useState(0),
-    [channel, choose] = useState<keyof typeof codes>("Email"),
+    [channel, choose] = useState<Channel>("Email"),
     [id, identify] = useState(""),
     [phone, number] = useState(""),
     [busy, lock] = useState(false);
@@ -258,6 +247,7 @@ export default function AuthPreview() {
       send(false);
     }
   }
+  const token = useRef("");
   const warning = passwordHint(pass);
   const join = mode === "join",
     login = mode === "login",
@@ -269,6 +259,7 @@ export default function AuthPreview() {
     timers.current.push(window.setTimeout(fn, t));
   }
   function go(m: Mode) {
+    if (m !== "reset") token.current = "";
     error("");
     reveal(false);
     password("");
@@ -329,8 +320,27 @@ export default function AuthPreview() {
       }, 1300);
       return;
     }
-    if (mode === "reset") {
-      go("done");
+    if (forgot || mode === "reset") {
+      send(true);
+      error("");
+      try {
+        if (forgot) {
+          setTicket(await register({ action: "start", email: id }, true));
+          setRecover(true);
+          go("verify");
+        } else {
+          const data = await register(
+            { action: "finish", token: token.current, password: pass },
+            true,
+          );
+          if (!data.changed) throw new Error("Could not reset password.");
+          go("done");
+        }
+      } catch (e) {
+        error(e instanceof Error ? e.message : "Request failed. Try again.");
+      } finally {
+        send(false);
+      }
       return;
     }
     if (join) {
@@ -353,7 +363,7 @@ export default function AuthPreview() {
         send(false);
       }
     }
-    setRecover(forgot);
+    setRecover(false);
     go("verify");
   }
   return (
@@ -407,18 +417,21 @@ export default function AuthPreview() {
             </div>
           ) : mode === "verify" ? (
             <Verify
-              initial={recover ? null : ticket}
-              channel={channel}
-              next={() => go(recover ? "reset" : "done")}
+              initial={ticket}
+              recovery={recover}
+              next={(value) => {
+                token.current = value;
+                go(recover ? "reset" : "done");
+              }}
               back={() => go(recover ? "recover" : "join")}
             />
           ) : mode === "done" ? (
             <div>
-              <h1>{signup ? "Account created" : "Demo complete"}</h1>
+              <h1>{signup ? "Account created" : "Password changed"}</h1>
               <p>
                 {signup
                   ? "Email verified. You can now sign in."
-                  : "Password reset preview only. No changes saved."}
+                  : "You’ve been signed out on all devices. Sign in with your new password."}
               </p>
               <button
                 className={s.primary}
@@ -449,9 +462,7 @@ export default function AuthPreview() {
                 <p>Use your Resend account email and a unique test password.</p>
               )}
               {login && <p>Use your verified email address and password.</p>}
-              {forgot && (
-                <p>Preview only. No code will be sent or password changed.</p>
-              )}
+              {forgot && <p>Enter your verified email to request a code.</p>}
               {mode !== "reset" && (!forgot || channel === "Email") && (
                 <label>
                   Email address
@@ -574,7 +585,12 @@ export default function AuthPreview() {
                   </div>
                 </>
               )}
-              {(join || forgot) && (
+              {forgot && err && (
+                <div role="alert" className={s.error}>
+                  {err}
+                </div>
+              )}
+              {join && (
                 <div className={s.choice}>
                   Verify via{" "}
                   {(["Email", "SMS"] as const).map((c) => (
