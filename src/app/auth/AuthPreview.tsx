@@ -4,49 +4,28 @@ import { useState, useRef, useEffect, type FormEvent } from "react";
 import Gadget from "../../components/home/Gadget";
 import s from "./Auth.module.css";
 
-// Visual feedback for sample passwords only. No credentials leave this demo.
-function passwordHint(raw: string) {
-  const text = raw.trim().toLowerCase();
-  const compact = text.replace(/[^a-z0-9]/g, "");
-  const normalized = compact
-    .replaceAll("0", "o")
-    .replaceAll("4", "a")
-    .replaceAll("1", "i")
-    .replaceAll("3", "e")
-    .replaceAll("5", "s");
-  const sequence = [
-    "01234567890123456789",
-    "abcdefghijklmnopqrstuvwxyz",
-    "qwertyuiopasdfghjklzxcvbnm",
-  ].some(
-    (row) =>
-      compact.length >= 5 &&
-      (row.includes(compact) ||
-        row.split("").reverse().join("").includes(compact)),
-  );
-  if (
-    sequence ||
-    /^(?:password|passw0rd|admin|welcome|qwerty|letmein|burneeys|abc123|123456|iloveyou|monkey|dragon|login|test|secret)(?:password|qwerty)*[0-9]*$/.test(
-      compact,
-    ) ||
-    /^(password|welcome|admin|letmein|burneeys)[a-z0-9]{0,5}$/.test(
-      normalized,
-    ) ||
-    /^(.{1,16})\1+$/u.test(text) ||
-    (text.length >= 6 && new Set(text).size <= 2) ||
-    (compact.length >= 6 && /^(.{1,12})\1+$/.test(compact))
-  )
-    return "Common pattern. Try unrelated words.";
-  if (text.length < 12) return "Use at least 12 characters.";
-  return "";
+import { passwordHint } from "../../lib/auth/policy";
+type Ticket = { id: string };
+async function register(data: Record<string, string>) {
+  const response = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result)
+    throw new Error(result?.error || "Local registration unavailable.");
+  return result;
 }
 type Mode = "login" | "join" | "recover" | "verify" | "reset" | "done";
 const codes = { Email: "482917", SMS: "628315" };
 function Verify({
+  initial,
   channel,
   next,
   back,
 }: {
+  initial: Ticket | null;
   channel: keyof typeof codes;
   next: () => void;
   back: () => void;
@@ -55,7 +34,37 @@ function Verify({
     [result, mark] = useState(""),
     [time, tick] = useState(30),
     [resent, resend] = useState(0);
-  const code = String(Number(codes[channel]) + resent);
+  const [ticket, update] = useState(initial);
+  const [waiting, wait] = useState(false);
+  const [message, say] = useState("");
+  async function challenge(action: "resend" | "verify") {
+    if (!ticket || waiting || result) return;
+    wait(true);
+    say("");
+    try {
+      const data = await register({
+        action,
+        id: ticket.id,
+        code: digits.join(""),
+      });
+      if (action === "verify") {
+        if (data.created !== true) throw new Error("Verification failed.");
+        mark("good");
+      } else {
+        update(data);
+        say("New code sent. Use the latest email.");
+        tick(30);
+        set(Array(6).fill(""));
+        refs.current[0]?.focus();
+      }
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Try again.");
+      if (action === "verify") mark("bad");
+    } finally {
+      wait(false);
+    }
+  }
+  const code = ticket ? "" : String(Number(codes[channel]) + resent);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => {
     refs.current[0]?.focus({ preventScroll: true });
@@ -79,7 +88,7 @@ function Verify({
     return () => clearTimeout(timer);
   }, [result, next]);
   function enter(i: number, str: string) {
-    if (result) return;
+    if (result || waiting) return;
     const copy = [...digits];
     const clean = str.replace(/\D/g, "").slice(0, 6);
     if (clean.length === 6) i = 0;
@@ -92,15 +101,26 @@ function Verify({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (ticket) {
+          if (digits.every(Boolean)) void challenge("verify");
+          return;
+        }
         if (!result && digits.every(Boolean))
           mark(digits.join("") === code ? "good" : "bad");
       }}
     >
       <h1>Check your {channel === "Email" ? "email" : "phone"}</h1>
-      <p>
-        {resent ? "New demo code" : "Demo " + channel + " code"} <b>{code}</b>.
-        No message was sent.
-      </p>
+      {ticket ? (
+        <p>
+          Enter the six-digit code we emailed you. It expires in 5 minutes.
+          Check your spam folder too.
+        </p>
+      ) : (
+        <p>
+          {resent ? "New demo code" : "Demo " + channel + " code"} <b>{code}</b>
+          . No message was sent.
+        </p>
+      )}
       <div className={s.boxes} data-result={result}>
         {digits.map((d, i) => (
           <label key={i} style={{ animationDelay: i * 85 + "ms" }}>
@@ -109,7 +129,7 @@ function Verify({
               inputMode="numeric"
               autoComplete={i ? "off" : "one-time-code"}
               value={d}
-              readOnly={!!result}
+              readOnly={!!result || waiting}
               ref={(el) => {
                 refs.current[i] = el;
               }}
@@ -127,7 +147,7 @@ function Verify({
                 )
               }
               onKeyDown={(e) => {
-                if (result) return;
+                if (result || waiting) return;
                 if (e.key === "Backspace" && !d && i) {
                   e.preventDefault();
                   enter(i - 1, "");
@@ -143,11 +163,11 @@ function Verify({
         ))}
       </div>
       <div role="status" className={s.error}>
-        {result === "bad" ? "Wrong code. Try again." : ""}
+        {message || (result === "bad" ? "Wrong code. Try again." : "")}
       </div>
       <button
         className={s.primary}
-        disabled={!digits.every(Boolean) || !!result}
+        disabled={waiting || !digits.every(Boolean) || !!result}
         data-ok={result === "good"}
       >
         {result === "good" ? <b>✓ Verified</b> : "Verify"}
@@ -155,8 +175,12 @@ function Verify({
       <footer>
         <button
           type="button"
-          disabled={!!time || !!result}
+          disabled={waiting || !!time || !!result}
           onClick={() => {
+            if (ticket) {
+              void challenge("resend");
+              return;
+            }
             resend(resent + 1);
             tick(30);
             set(Array(6).fill(""));
@@ -166,7 +190,7 @@ function Verify({
           Resend code{time ? " in 0:" + String(time).padStart(2, "0") : ""}
         </button>{" "}
         ·{" "}
-        <button type="button" onClick={back}>
+        <button type="button" disabled={waiting || !!result} onClick={back}>
           Back
         </button>
       </footer>
@@ -185,6 +209,8 @@ export default function AuthPreview() {
     [id, identify] = useState(""),
     [phone, number] = useState(""),
     [busy, lock] = useState(false);
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [sending, send] = useState(false);
   const warning = passwordHint(pass);
   const join = mode === "join",
     login = mode === "login",
@@ -203,19 +229,20 @@ export default function AuthPreview() {
     setMode(m);
   }
   function swap() {
-    if (busy || fall) return;
+    if (busy || sending || fall) return;
     const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
     lock(true);
     setSignup(!signup);
+    choose("Email");
     setRecover(false);
     identify("");
     number("");
     later(() => go(signup ? "login" : "join"), reduced ? 0 : 405);
     later(() => lock(false), reduced ? 0 : 920);
   }
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || fall) return;
+    if (busy || sending || fall) return;
     if (
       !forgot &&
       (login
@@ -237,6 +264,26 @@ export default function AuthPreview() {
       go("done");
       return;
     }
+    if (join) {
+      send(true);
+      error("");
+      try {
+        setTicket(
+          await register({
+            action: "start",
+            channel,
+            email: id,
+            phone,
+            password: pass,
+          }),
+        );
+      } catch (e) {
+        error(e instanceof Error ? e.message : "Registration unavailable.");
+        return;
+      } finally {
+        send(false);
+      }
+    }
     setRecover(forgot);
     go("verify");
   }
@@ -244,7 +291,7 @@ export default function AuthPreview() {
     <main className={s.page} data-right={signup}>
       <nav>
         <Link href="/">← Back to shop</Link>
-        <span>Preview · Use sample details only</span>
+        <span>Development · Sign-in is a demo</span>
       </nav>
       <section className={s.card} data-right={signup} data-busy={busy}>
         <div className={s.wave} />
@@ -270,20 +317,20 @@ export default function AuthPreview() {
         >
           {mode === "verify" ? (
             <Verify
+              initial={recover ? null : ticket}
               channel={channel}
               next={() => go(recover ? "reset" : "done")}
               back={() => go(recover ? "recover" : "join")}
             />
           ) : mode === "done" ? (
             <div>
-              <h1>Demo complete</h1>
+              <h1>{signup ? "Account created" : "Demo complete"}</h1>
               <p>
-                {recover
-                  ? "Password reset"
-                  : signup
-                    ? "Registration"
-                    : "Sign-in"}{" "}
-                preview complete. No account or credentials were saved.
+                {signup
+                  ? "Email verified and customer saved. Sign-in is still a demo."
+                  : recover
+                    ? "Password reset preview only. No changes saved."
+                    : "Demo sign-in complete. No session created."}
               </p>
               <button
                 className={s.primary}
@@ -310,6 +357,9 @@ export default function AuthPreview() {
                       ? "Forgot password?"
                       : "Reset password"}
               </h1>
+              {join && (
+                <p>Use your Resend account email and a unique test password.</p>
+              )}
               {login && (
                 <p>
                   Try the{" "}
@@ -335,6 +385,7 @@ export default function AuthPreview() {
                     required
                     type={login ? "text" : "email"}
                     placeholder="demo@example.com"
+                    readOnly={sending}
                     value={id}
                     onChange={(e) => identify(e.target.value)}
                   />
@@ -346,6 +397,7 @@ export default function AuthPreview() {
                   <input
                     type="tel"
                     required
+                    readOnly={sending}
                     value={phone}
                     placeholder="+94 77 000 0000"
                     onChange={(e) => number(e.target.value)}
@@ -368,7 +420,7 @@ export default function AuthPreview() {
                       aria-describedby="pass-feedback"
                       ref={input}
                       required
-                      readOnly={!!fall}
+                      readOnly={sending || !!fall}
                       type={show ? "text" : "password"}
                       autoComplete="new-password"
                       placeholder={
@@ -454,22 +506,28 @@ export default function AuthPreview() {
                     <button
                       type="button"
                       key={c}
+                      disabled={sending || (join && c === "SMS")}
                       aria-pressed={channel === c}
                       onClick={() => choose(c)}
                     >
-                      {c}
+                      {join && c === "SMS" ? "SMS (soon)" : c}
                     </button>
                   ))}
                 </div>
               )}
-              <button className={s.primary} disabled={busy || !!fall}>
-                {login
-                  ? "Sign in"
-                  : join
-                    ? "Create account"
-                    : forgot
-                      ? "Continue"
-                      : "Reset password"}
+              <button
+                className={s.primary}
+                disabled={sending || busy || !!fall}
+              >
+                {sending
+                  ? "Checking…"
+                  : login
+                    ? "Sign in"
+                    : join
+                      ? "Create account"
+                      : forgot
+                        ? "Continue"
+                        : "Reset password"}
               </button>
               {(join || login) && (
                 <>
@@ -487,7 +545,7 @@ export default function AuthPreview() {
                     : ""}
                 <button
                   type="button"
-                  disabled={busy || !!fall}
+                  disabled={sending || busy || !!fall}
                   onClick={login || join ? swap : () => go("login")}
                 >
                   {login ? "Create account" : "Sign in"}
