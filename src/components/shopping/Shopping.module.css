@@ -130,7 +130,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .drawer[open] {
-    animation: enter 0.28s ease-out;
+    animation: enter 0.32s cubic-bezier(0.2, 0.8, 0.22, 1);
   }
 }
 @keyframes enter {

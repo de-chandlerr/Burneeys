@@ -1,10 +1,5 @@
 "use client";
-import {
-  useEffect,
-  useState,
-  type Ref,
-  type DialogHTMLAttributes,
-} from "react";
+import { useEffect, useState, type Ref, type MouseEvent } from "react";
 import Link from "next/link";
 import { finishes, type Shopping } from "../home/useShopping";
 import { products } from "../home/products";
@@ -38,15 +33,40 @@ export function Toast() {
     </div>
   );
 }
+function dismissCart(dialog: HTMLDialogElement | null) {
+  if (!dialog?.open || dialog.dataset.closing) return;
+  if (
+    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    !dialog.animate
+  ) {
+    dialog.close();
+    return;
+  }
+  const start = getComputedStyle(dialog).transform;
+  dialog.dataset.closing = "true";
+  const animation = dialog.animate(
+    [
+      { transform: start === "none" ? "translateX(0)" : start },
+      { transform: "translateX(100%)" },
+    ],
+    { duration: 320, easing: "cubic-bezier(0.2, 0.8, 0.22, 1)" },
+  );
+  const finish = () => {
+    delete dialog.dataset.closing;
+    if (dialog.open) dialog.close();
+  };
+  animation.finished.then(finish, finish);
+}
+
+function close(event: MouseEvent<HTMLButtonElement>) {
+  dismissCart(event.currentTarget.closest("dialog"));
+}
+
 export function Cart({
   ref,
-  events,
-  close,
   shopping,
 }: {
   ref: Ref<HTMLDialogElement>;
-  events: DialogHTMLAttributes<HTMLDialogElement>;
-  close: () => void;
   shopping: Shopping;
 }) {
   const { lines, change, remove } = shopping;
@@ -56,7 +76,22 @@ export function Cart({
   return (
     <dialog
       ref={ref}
-      {...events}
+      onCancel={(event) => {
+        event.preventDefault();
+        dismissCart(event.currentTarget);
+      }}
+      onClick={(event) => {
+        const el = event.currentTarget;
+        if (event.target !== el) return;
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        if (
+          event.clientX < left ||
+          event.clientX > right ||
+          event.clientY < top ||
+          event.clientY > bottom
+        )
+          dismissCart(el);
+      }}
       className={s.drawer}
       aria-label="Shopping cart"
       onClose={() => setReview(false)}

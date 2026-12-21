@@ -31,6 +31,7 @@ model User {
   phone         String?           @unique
   phoneVerified DateTime?
   image         String?
+  customPhoto   String?
   passwordHash  String?
   role          Role              @default(CUSTOMER)
   disabledAt    DateTime?

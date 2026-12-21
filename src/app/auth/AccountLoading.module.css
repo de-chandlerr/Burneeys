@@ -1,0 +1,58 @@
+.surface {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #f5f7fd;
+}
+.track {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+.track span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 15px;
+  height: 15px;
+  background: #2158ee;
+  border-radius: 4px;
+  animation: chase 1.6s ease-in-out infinite;
+}
+.track span:nth-child(2) {
+  background: #008dda;
+  animation-delay: -0.4s;
+}
+.track span:nth-child(3) {
+  background: #0b1940;
+  animation-delay: -0.8s;
+}
+@keyframes chase {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(21px, 0);
+  }
+  50% {
+    transform: translate(21px, 21px);
+  }
+  75% {
+    transform: translate(0, 21px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .track span {
+    animation: none;
+    opacity: 1;
+  }
+  .track span:nth-child(2) {
+    left: 21px;
+  }
+  .track span:nth-child(3) {
+    top: 21px;
+    left: 21px;
+  }
+}
