@@ -1,5 +1,5 @@
 import AuthPreview from "./AuthPreview";
-export const metadata = { title: "Account preview", robots: { index: false } };
+export const metadata = { title: "Account", robots: { index: false } };
 export default function Page() {
   return <AuthPreview />;
 }
