@@ -211,6 +211,53 @@ export default function AuthPreview() {
     [busy, lock] = useState(false);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [sending, send] = useState(false);
+  const [account, setAccount] = useState<string | null | undefined>(undefined);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    let request: AbortController | undefined;
+    async function refresh() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      try {
+        const res = await fetch("/api/auth/session", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!controller.signal.aborted) {
+          setAccount(data.email);
+          setOffline(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) setOffline(true);
+      }
+    }
+    void refresh();
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      request?.abort();
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  async function logout() {
+    send(true);
+    error("");
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!res.ok) throw new Error();
+      window.location.replace("/auth");
+    } catch {
+      error("Could not sign out. Try again.");
+      send(false);
+    }
+  }
   const warning = passwordHint(pass);
   const join = mode === "join",
     login = mode === "login",
@@ -243,14 +290,36 @@ export default function AuthPreview() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || sending || fall) return;
-    if (
-      !forgot &&
-      (login
-        ? pass !== "BurneeysDemo!26" ||
-          id.trim().toLowerCase() !== "demo@example.com"
-        : Boolean(warning))
-    ) {
-      error(login ? "Incorrect demo details. Try again." : warning);
+    if (login) {
+      send(true);
+      error("");
+      try {
+        const response = await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: id, password: pass }),
+        });
+        if (response.ok) {
+          window.location.replace("/");
+          return;
+        }
+        if (response.status !== 401) {
+          error(
+            response.status === 429
+              ? "Too many attempts. Try again later."
+              : "Unable to sign in. Try again.",
+          );
+          return;
+        }
+      } catch {
+        error("Unable to sign in. Try again.");
+        return;
+      } finally {
+        send(false);
+      }
+    }
+    if (login || (!forgot && warning)) {
+      error(login ? "Incorrect email or password." : warning);
       breakField(Math.max(1, Math.min(pass.length, 16)));
       reveal(false);
       later(() => {
@@ -260,7 +329,7 @@ export default function AuthPreview() {
       }, 1300);
       return;
     }
-    if (login || mode === "reset") {
+    if (mode === "reset") {
       go("done");
       return;
     }
@@ -291,7 +360,7 @@ export default function AuthPreview() {
     <main className={s.page} data-right={signup}>
       <nav>
         <Link href="/">← Back to shop</Link>
-        <span>Development · Sign-in is a demo</span>
+        <span>Burneeys account</span>
       </nav>
       <section className={s.card} data-right={signup} data-busy={busy}>
         <div className={s.wave} />
@@ -315,7 +384,28 @@ export default function AuthPreview() {
           className={s.panel}
           data-left={join || (!login && signup && !busy)}
         >
-          {mode === "verify" ? (
+          {offline ? (
+            <div>
+              <h1>Account unavailable</h1>
+              <button
+                className={s.primary}
+                onClick={() => window.location.reload()}
+              >
+                Try again
+              </button>
+            </div>
+          ) : account === undefined ? (
+            <p role="status">Checking your session…</p>
+          ) : account ? (
+            <div>
+              <h1>My account</h1>
+              <p style={{ overflowWrap: "anywhere" }}>Signed in as {account}</p>
+              {err && <p role="alert">{err}</p>}
+              <button className={s.primary} disabled={sending} onClick={logout}>
+                {sending ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
+          ) : mode === "verify" ? (
             <Verify
               initial={recover ? null : ticket}
               channel={channel}
@@ -327,10 +417,8 @@ export default function AuthPreview() {
               <h1>{signup ? "Account created" : "Demo complete"}</h1>
               <p>
                 {signup
-                  ? "Email verified and customer saved. Sign-in is still a demo."
-                  : recover
-                    ? "Password reset preview only. No changes saved."
-                    : "Demo sign-in complete. No session created."}
+                  ? "Email verified. You can now sign in."
+                  : "Password reset preview only. No changes saved."}
               </p>
               <button
                 className={s.primary}
@@ -360,31 +448,18 @@ export default function AuthPreview() {
               {join && (
                 <p>Use your Resend account email and a unique test password.</p>
               )}
-              {login && (
-                <p>
-                  Try the{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      identify("demo@example.com");
-                      password("BurneeysDemo!26");
-                      error("");
-                    }}
-                    disabled={!!fall}
-                  >
-                    demo login
-                  </button>{" "}
-                  or enter a wrong password.
-                </p>
+              {login && <p>Use your verified email address and password.</p>}
+              {forgot && (
+                <p>Preview only. No code will be sent or password changed.</p>
               )}
-              {forgot && <p>Choose where to receive your demo code.</p>}
               {mode !== "reset" && (!forgot || channel === "Email") && (
                 <label>
-                  {login ? "Email or phone" : "Email address"}
+                  Email address
                   <input
                     required
-                    type={login ? "text" : "email"}
-                    placeholder="demo@example.com"
+                    type="email"
+                    autoComplete={login ? "username" : "email"}
+                    placeholder="you@example.com"
                     readOnly={sending}
                     value={id}
                     onChange={(e) => identify(e.target.value)}
@@ -422,9 +497,9 @@ export default function AuthPreview() {
                       required
                       readOnly={sending || !!fall}
                       type={show ? "text" : "password"}
-                      autoComplete="new-password"
+                      autoComplete={login ? "current-password" : "new-password"}
                       placeholder={
-                        login ? "Enter sample password" : "12+ characters"
+                        login ? "Enter your password" : "12+ characters"
                       }
                       value={pass}
                       onChange={(e) => {
@@ -435,7 +510,7 @@ export default function AuthPreview() {
                     <button
                       type="button"
                       aria-label={show ? "Hide password" : "Show password"}
-                      disabled={!!fall}
+                      disabled={sending || !!fall}
                       onClick={() => reveal(!show)}
                     >
                       <svg
@@ -475,7 +550,7 @@ export default function AuthPreview() {
                     {login ? (
                       <button
                         type="button"
-                        disabled={!!fall}
+                        disabled={sending || !!fall}
                         onClick={() => {
                           choose("Email");
                           go("recover");
