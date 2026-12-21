@@ -1,4 +1,6 @@
 "use client";
+import { signalNavigation } from "../loading/NavigationMotion";
+import { AccountPanel, SavedPanel } from "./StorePanels";
 import { Cart, Toast } from "../shopping/Cart";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
@@ -68,33 +70,80 @@ export default function StoreHeader({
   const [panel, setPanel] = useState("");
   const [query, setQuery] = useState("");
   const local = useShopping();
+  const side = useRef<HTMLDialogElement>(null);
+  const [view, setView] = useState<"Account" | "Wishlist" | null>(null);
   const basket = useRef<HTMLDialogElement>(null);
   const { add, lines, saved, toggleSaved } = shopping ?? local;
   const trigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const router = useRouter();
+  const wordmark = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const logo = wordmark.current;
+    if (
+      !logo ||
+      location.pathname !== "/" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    try {
+      if (sessionStorage.getItem("burneeys-intro")) return;
+      sessionStorage.setItem("burneeys-intro", "1");
+    } catch {
+      return;
+    }
+    logo.animate(
+      [
+        { filter: "drop-shadow(0 0 0 transparent)" },
+        {
+          filter: "drop-shadow(0 0 9px #00d9ff) drop-shadow(0 0 18px #2563ff)",
+        },
+        { filter: "drop-shadow(0 0 0 transparent)" },
+      ],
+      { duration: 900, easing: "ease-in-out" },
+    );
+  }, []);
+  const navigate = useCallback(
+    (url: string) => {
+      signalNavigation(url);
+      router.push(url);
+    },
+    [router],
+  );
+  const menu = useRef<HTMLDialogElement>(null),
+    search = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const launch = useCallback(
+    (el: HTMLDialogElement | null, from: HTMLButtonElement) => {
+      if (!el) return;
+      setPanel("");
+      opener.current = from;
+      el.showModal();
+      if (el === search.current) input.current?.focus({ preventScroll: true });
+    },
+    [],
+  );
   const present = useCallback(
     (name: string, from: HTMLButtonElement) => {
-      if (name === "Account") {
-        setPanel("");
-        router.push("/auth");
+      if (name === "Account" || name === "Wishlist") {
+        setView(name);
+        launch(side.current, from);
         return;
       }
       const product = items.find((item) => item.title === name);
       if (product) {
         setPanel("");
-        router.push("/shop/" + product.id);
-        window.scrollTo(0, 0);
+        navigate("/shop/" + product.id);
         return;
       }
       if (name === "All products" || categories.includes(name)) {
         setPanel("");
-        router.push(
+        navigate(
           name === "All products"
             ? "/shop"
             : "/shop?category=" + encodeURIComponent(name),
         );
-        window.scrollTo(0, 0);
         return;
       }
       trigger.current = from;
@@ -105,7 +154,7 @@ export default function StoreHeader({
         heading.current?.closest("header")?.scrollIntoView({ block: "start" });
       });
     },
-    [router],
+    [navigate, launch],
   );
   useImperativeHandle(
     ref,
@@ -149,13 +198,10 @@ export default function StoreHeader({
     return (
       <button
         aria-label={label + (count ? ", " + count : "")}
-        aria-haspopup={label === "Cart" ? "dialog" : undefined}
+        aria-haspopup="dialog"
         onClick={(e) => {
           if (label === "Cart") launch(basket.current, e.currentTarget);
-          else if (label === "Wishlist") {
-            setPanel("");
-            router.push("/wishlist");
-          } else present(label, e.currentTarget);
+          else present(label, e.currentTarget);
         }}
       >
         <Icon name={icon} />
@@ -164,16 +210,6 @@ export default function StoreHeader({
     );
   }
 
-  const menu = useRef<HTMLDialogElement>(null),
-    search = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
-  function launch(el: HTMLDialogElement | null, from: HTMLButtonElement) {
-    if (!el) return;
-    setPanel("");
-    opener.current = from;
-    el.showModal();
-    if (el === search.current) input.current?.focus({ preventScroll: true });
-  }
   function dismissDrawer(el: HTMLDialogElement) {
     if (el.dataset.closing) return;
     function finish() {
@@ -183,16 +219,20 @@ export default function StoreHeader({
     }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !el.animate)
       return finish();
+    const matchSearch = el === search.current || el === side.current;
+    const start = getComputedStyle(el).transform;
     el.dataset.closing = "true";
     el.animate(
       [
-        { transform: "translateX(0)" },
+        { transform: start === "none" ? "translateX(0)" : start },
         {
           transform:
             el === menu.current ? "translateX(-100%)" : "translateX(100%)",
         },
       ],
-      { duration: 200, easing: "ease-in" },
+      matchSearch
+        ? { duration: 320, easing: "cubic-bezier(0.2, 0.8, 0.22, 1)" }
+        : { duration: 200, easing: "ease-in" },
     ).finished.then(finish, finish);
   }
   const dialogEvents = {
@@ -232,8 +272,7 @@ export default function StoreHeader({
     return () => small.removeEventListener("change", reset);
   }, []);
   const root = useRef<HTMLElement>(null),
-    cat = useRef<HTMLButtonElement>(null),
-    input = useRef<HTMLInputElement>(null);
+    cat = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const expanded = panel === "Categories";
   function cancel() {
@@ -249,11 +288,13 @@ export default function StoreHeader({
       if (!root.current?.contains(e.target as Node)) setPanel("");
     }
     function escape(e: KeyboardEvent) {
-      const dialog = search.current?.open
-        ? search.current
-        : menu.current?.open
-          ? menu.current
-          : null;
+      const dialog = side.current?.open
+        ? side.current
+        : search.current?.open
+          ? search.current
+          : menu.current?.open
+            ? menu.current
+            : null;
       if (e.key === "Escape" && dialog) {
         e.preventDefault();
         dismissDrawer(dialog);
@@ -308,6 +349,7 @@ export default function StoreHeader({
               onClick={() => setPanel("")}
             >
               <Image
+                ref={wordmark}
                 src="/logos/burneeys-transparent.svg"
                 alt="Burneeys"
                 loading="eager"
@@ -320,7 +362,7 @@ export default function StoreHeader({
                 href="/"
                 onClick={() => {
                   setPanel("");
-                  window.scrollTo(0, 0);
+                  if (window.location.pathname === "/") window.scrollTo(0, 0);
                 }}
               >
                 Home
@@ -448,8 +490,6 @@ export default function StoreHeader({
                     "Support chat isn’t connected yet."
                   )}
                 </p>
-              ) : panel === "Account" ? (
-                <p>Sign-in will be available when accounts are connected.</p>
               ) : (
                 <div className={s.results}>
                   {items.map((item) =>
@@ -534,7 +574,7 @@ export default function StoreHeader({
               href="/"
               onClick={() => {
                 menu.current?.close();
-                window.scrollTo(0, 0);
+                if (window.location.pathname === "/") window.scrollTo(0, 0);
               }}
             >
               Home
@@ -558,6 +598,38 @@ export default function StoreHeader({
               Account
             </button>
           </nav>
+        </dialog>
+        <dialog
+          ref={side}
+          className={s.drawer}
+          aria-label={view ?? "Account"}
+          {...dialogEvents}
+          onClose={() => {
+            if (!side.current?.open) setView(null);
+          }}
+        >
+          <div className={s.cap}>
+            <strong>
+              {view === "Wishlist" ? "My wishlist" : "My account"}
+            </strong>
+            <button
+              aria-label="Close panel"
+              onClick={() => {
+                if (side.current) dismissDrawer(side.current);
+              }}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          {view === "Account" && (
+            <AccountPanel close={() => side.current?.close()} />
+          )}
+          {view === "Wishlist" && (
+            <SavedPanel
+              shopping={shopping ?? local}
+              close={() => side.current?.close()}
+            />
+          )}
         </dialog>
         <dialog
           ref={search}
@@ -686,14 +758,7 @@ export default function StoreHeader({
         </dialog>
       </header>
       <Toast />
-      <Cart
-        ref={basket}
-        events={dialogEvents}
-        close={() => {
-          if (basket.current) dismissDrawer(basket.current);
-        }}
-        shopping={shopping ?? local}
-      />
+      <Cart ref={basket} shopping={shopping ?? local} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Outfit } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
+import NavigationMotion from '../components/loading/NavigationMotion';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -25,7 +26,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={outfit.variable}>
-      <body className={outfit.className}>{children}</body>
+      <body className={outfit.className}>
+        <NavigationMotion />
+        {children}
+      </body>
     </html>
   );
 }

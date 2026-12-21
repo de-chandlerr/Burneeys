@@ -1,5 +1,6 @@
 "use client";
-import Image from "next/image";
+import AccountLoading from "./loading";
+import Dashboard from "../../components/account/Dashboard";
 import Link from "next/link";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import Gadget from "../../components/home/Gadget";
@@ -236,6 +237,9 @@ export default function AuthPreview() {
         });
         if (!res.ok) throw new Error();
         const data = await res.json();
+        if (data.email !== null && typeof data.email !== "string") {
+          throw new Error("Invalid session response");
+        }
         if (!controller.signal.aborted) {
           setAccount(data.email);
           setProfile(data);
@@ -264,7 +268,7 @@ export default function AuthPreview() {
         headers: { "Content-Type": "application/json" },
       });
       if (!res.ok) throw new Error();
-      window.location.replace("/auth");
+      window.location.replace("/");
     } catch {
       error("Could not sign out. Try again.");
       send(false);
@@ -389,6 +393,19 @@ export default function AuthPreview() {
     setRecover(false);
     go("verify");
   }
+  if (account === undefined && !offline) return <AccountLoading />;
+  if (account && !offline)
+    return (
+      <Dashboard
+        key={account}
+        email={account}
+        {...profile}
+        notice={notice}
+        error={err}
+        busy={sending}
+        logout={logout}
+      />
+    );
   return (
     <main className={s.page} data-right={signup}>
       <form
@@ -431,38 +448,6 @@ export default function AuthPreview() {
                 onClick={() => window.location.reload()}
               >
                 Try again
-              </button>
-            </div>
-          ) : account === undefined ? (
-            <p role="status">Checking your session…</p>
-          ) : account ? (
-            <div>
-              <h1>My account</h1>
-              {profile.image && (
-                <Image
-                  unoptimized
-                  src={profile.image}
-                  referrerPolicy="no-referrer"
-                  width={58}
-                  height={58}
-                  alt=""
-                  style={{ borderRadius: "50%" }}
-                />
-              )}
-              {profile.name && <p>{profile.name}</p>}
-              {notice && <p role="status">{notice}</p>}
-              {profile.google && !notice && <p>Google account linked</p>}
-              <p style={{ overflowWrap: "anywhere" }}>Signed in as {account}</p>
-              {err && <p role="alert">{err}</p>}
-              {profile.canLink && (
-                <form method="post" action="/api/auth/google?intent=link">
-                  <button disabled={sending} className={s.google}>
-                    <b>G</b>Link Google
-                  </button>
-                </form>
-              )}
-              <button className={s.primary} disabled={sending} onClick={logout}>
-                {sending ? "Signing out…" : "Sign out"}
               </button>
             </div>
           ) : mode === "verify" ? (
