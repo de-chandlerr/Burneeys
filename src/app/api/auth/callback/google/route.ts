@@ -1,3 +1,4 @@
+import { deviceLabel } from "../../../../../lib/auth/device";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import {
@@ -114,7 +115,12 @@ export async function GET(req: NextRequest) {
         where: { userId, expires: { lte: new Date() } },
       });
       await tx.session.create({
-        data: { userId, sessionToken: digest(value), expires },
+        data: {
+          device: deviceLabel(req.headers.get("user-agent")),
+          userId,
+          sessionToken: digest(value),
+          expires,
+        },
       });
       return "ok";
     });

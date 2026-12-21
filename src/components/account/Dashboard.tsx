@@ -1,4 +1,5 @@
 "use client";
+import Security from "./Security";
 import ConfirmDialog from "./ConfirmDialog";
 import Skeleton from "../loading/Skeleton";
 import { signalNavigation } from "../loading/NavigationMotion";
@@ -465,6 +466,7 @@ export default function Dashboard({
                   pages[tab]
                 )}
               </h1>
+              {tab === "security" && <p>Manage sign-in methods and devices.</p>}
               {tab === "address" && (
                 <p>Choose where your orders are delivered.</p>
               )}
@@ -594,11 +596,7 @@ export default function Dashboard({
               <Skeleton kind="profile" />
             ))}
           {tab === "security" && (
-            <section>
-              <h2>Sign-in methods</h2>
-              <p>{email}</p>
-              {google ? <p>Google account linked</p> : googleLink}
-            </section>
+            <Security google={!!google} canLink={!!canLink} email={email} />
           )}
           {tab === "overview" && googleLink}
         </main>

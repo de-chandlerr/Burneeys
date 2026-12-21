@@ -1,3 +1,4 @@
+import { deviceLabel } from "../../../../lib/auth/device";
 import { safePhoto } from "../../../../lib/auth/google";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
@@ -155,7 +156,12 @@ export async function POST(req: NextRequest) {
         },
       });
       await tx.session.create({
-        data: { sessionToken: digest(value), expires, userId: user.id },
+        data: {
+          device: deviceLabel(req.headers.get("user-agent")),
+          sessionToken: digest(value),
+          expires,
+          userId: user.id,
+        },
       });
       return true;
     });
