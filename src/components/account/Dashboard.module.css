@@ -645,3 +645,201 @@
     height: 17px;
   }
 }
+
+@media (min-width: 941px) {
+  .page aside {
+    position: relative;
+  }
+  .page aside .fold {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 13px;
+    right: -15px;
+    width: 30px;
+    height: 30px;
+    z-index: 2;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 3px 10px #0b122b12;
+    color: #2158ee;
+    cursor: pointer;
+  }
+
+  .page aside {
+    --slide: 320ms cubic-bezier(0.2, 0.8, 0.22, 1);
+    --identity-width: 121px;
+    transition:
+      width var(--slide),
+      padding-inline var(--slide);
+  }
+  .page aside .fold:hover {
+    transform: none;
+  }
+  .fold svg {
+    transition: transform var(--slide);
+  }
+  .fold[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .page aside .who {
+    overflow: hidden;
+    transition: margin-inline var(--slide);
+  }
+  .page aside .who > div {
+    flex: 0 0 var(--identity-width);
+  }
+  .page aside nav button {
+    white-space: nowrap;
+    overflow: hidden;
+    line-height: 22px;
+    justify-content: flex-start;
+    transition:
+      padding-inline var(--slide),
+      color 0.2s,
+      background 0.2s,
+      transform 0.2s;
+  }
+  .page aside nav button span {
+    flex: none;
+  }
+  .page aside .who > div,
+  .page aside nav button span {
+    transition: opacity 160ms ease 85ms;
+  }
+  .page aside[data-compact="true"] {
+    width: 82px;
+    padding-inline: 12px;
+  }
+  .page aside[data-compact="true"] .who {
+    margin-inline: 3.5px;
+  }
+  .page aside[data-compact="true"] nav button {
+    padding-inline: 18px;
+  }
+  .page aside[data-compact="true"] .who > div,
+  .page aside[data-compact="true"] nav button span {
+    opacity: 0;
+    transition: opacity 95ms ease;
+  }
+}
+@media (min-width: 941px) and (max-width: 1130px) {
+  .page aside {
+    --identity-width: 97px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page aside,
+  .page aside .who,
+  .page aside nav button,
+  .page aside .fold svg,
+  .page aside .who > div,
+  .page aside nav button span {
+    transition: none !important;
+  }
+}
+.online {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.online::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  background: #78f5aa;
+  border-radius: 50%;
+}
+.page header .bell {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+}
+.alerts {
+  position: fixed;
+  inset: 66px max(16px, calc(3vw + 102px)) auto auto;
+  margin: 0;
+  width: min(330px, calc(100vw - 32px));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 20px;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 14px 48px #0b163c26;
+}
+.alerts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.alerts h2 {
+  font-weight: 700;
+  font-size: 18px;
+}
+.alerts button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: inherit;
+}
+.alerts p {
+  padding: 22px 0 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #53617e;
+}
+@media (max-width: 940px) {
+  .page header {
+    gap: 8px;
+  }
+  .alerts {
+    top: 57px;
+    right: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .page header .brand {
+    width: 106px;
+    left: 45%;
+  }
+  .page header .brand img {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .alerts:popover-open {
+    animation: dropIn 0.18s ease-out;
+  }
+  @keyframes dropIn {
+    from {
+      opacity: 0;
+      transform: translateY(-7px);
+    }
+  }
+}
+
+/* Animate the actual page when mounted or restored from a hidden route. */
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    animation: dashboardArrival 210ms ease-out;
+  }
+  @keyframes dashboardArrival {
+    from {
+      opacity: 0.62;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

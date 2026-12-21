@@ -9,19 +9,19 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 1.1fr 1fr auto;
+  grid-template-columns: 1fr 2fr auto;
   gap: 6%;
-  align-items: center;
+  align-items: start;
   padding: clamp(26px, 3vw, 44px) 0;
 }
 .logo {
   display: block;
   filter: invert(1);
-  width: clamp(185px, 19vw, 266px);
+  width: min(100%, 220px);
   height: auto;
 }
 .brand p {
-  font-size: clamp(15px, 1.3vw, 19px);
+  font-size: 15px;
   line-height: 1.35;
   margin: 10px 0 6px;
   font-weight: 500;
@@ -40,8 +40,8 @@
   color: inherit;
 }
 .social svg {
-  width: 24px;
-  height: 24px;
+  width: 19px;
+  height: 19px;
 }
 .social > [aria-label="Instagram"] {
   order: -1;
@@ -67,10 +67,10 @@
 }
 .links {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  font-size: clamp(16px, 1.3vw, 19px);
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 400;
 }
 .links > div {
   display: flex;
@@ -86,7 +86,7 @@
 .footer .top {
   display: grid;
   place-items: center;
-  width: clamp(46px, 4.5vw, 62px);
+  width: 44px;
   aspect-ratio: 1;
   background: #1954fa;
   color: white;
@@ -109,7 +109,7 @@
   margin: 0;
   padding: 18px 0 max(20px, env(safe-area-inset-bottom));
   font-weight: 500;
-  font-size: 14px;
+  font-size: 15px;
 }
 .popup {
   margin: auto;
@@ -141,33 +141,112 @@
   color: white;
   border-radius: 10px;
 }
-@media (max-width: 720px) {
+
+.links h3 {
+  font-size: 17px;
+  font-weight: 650;
+  color: #0b122b;
+  margin: 0 0 8px;
+}
+.links {
+  color: #505b74;
+}
+.links a,
+.links button,
+.chatLink {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  text-decoration: none;
+  color: inherit;
+}
+.chatLink {
+  font-size: 15px;
+  color: #2158ee;
+  font-weight: 600;
+}
+.links a:hover,
+.chatLink:hover {
+  color: #174dea;
+  text-decoration: underline;
+}
+.copyright {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+  color: #59647c;
+  padding: 24px 0 calc(36px + env(safe-area-inset-bottom))
+    max(0px, calc(96px - 4vw));
+}
+
+@media (max-width: 800px) {
   .row {
-    grid-template-columns: 1fr auto;
-    align-items: start;
-    gap: 14px 0;
-    padding: 26px 0 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    text-align: center;
   }
-  .brand {
-    grid-column: 1/-1;
-    grid-row: 1;
-  }
-  .logo {
-    width: min(56vw, 212px);
-    margin: 8px 0 20px;
+  .brand,
+  .footer .top {
+    grid-area: 1/1;
   }
   .footer .top {
-    grid-column: 2;
-    grid-row: 1;
+    justify-self: end;
     z-index: 1;
   }
-  .links {
-    grid-column: 1/-1;
+  .logo {
+    margin-inline: auto;
+    max-width: calc(100% - 104px);
   }
-  .links button {
-    min-height: 44px;
+  .brand p {
+    margin-top: 20px;
+  }
+  .social,
+  .chatLink {
+    justify-content: center;
+    margin-inline: auto;
+    width: fit-content;
+  }
+  .links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .links > div {
+    align-items: center;
+  }
+  .links button,
+  .links a {
+    text-align: center;
+    justify-content: center;
   }
   .copyright {
-    padding-top: 15px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 18px 0 calc(28px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 390px) {
+  .copyright {
+    padding-inline: 54px;
+  }
+}
+@media (max-width: 520px) {
+  .links {
+    gap: 8px;
+
+    font-size: 14px;
+  }
+  .links h3 {
+    font-size: 15px;
+  }
+  .links button,
+  .links a {
+    min-height: 42px;
+  }
+  .logo {
+    width: 176px;
+  }
+  .copyright {
+    font-size: 13px;
   }
 }

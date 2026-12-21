@@ -1,4 +1,5 @@
 "use client";
+import ConfirmDialog from "../account/ConfirmDialog";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Gadget from "../home/Gadget";
@@ -17,6 +18,7 @@ const shortcuts = [
 ];
 
 export function AccountPanel({ close }: { close: () => void }) {
+  const [confirmExit, askExit] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   async function signOut() {
@@ -102,13 +104,19 @@ export function AccountPanel({ close }: { close: () => void }) {
         <strong>{user.name?.trim() || "Welcome back"}</strong>
         <p>{user.email}</p>
       </div>
-      <Link className={d.primary} href="/auth" onClick={close}>
+      <Link
+        data-dashboard-entry="true"
+        className={d.primary}
+        href="/auth"
+        onClick={close}
+      >
         Open dashboard <span aria-hidden>→</span>
       </Link>
       <nav aria-label="Account shortcuts">
         {shortcuts.map(([label, key]) => (
           <Link
             key={key}
+            data-dashboard-entry="true"
             className={d.row}
             href={"/auth?tab=" + key}
             onClick={close}
@@ -120,7 +128,10 @@ export function AccountPanel({ close }: { close: () => void }) {
         <button
           className={d.exit}
           type="button"
-          onClick={signOut}
+          onClick={() => {
+            setSignOutError(false);
+            askExit(true);
+          }}
           disabled={signingOut}
         >
           {signingOut ? "Signing out…" : "Sign out"}
@@ -139,7 +150,15 @@ export function AccountPanel({ close }: { close: () => void }) {
           </svg>
         </button>
       </nav>
-      {signOutError && <p role="alert">Could not sign out. Try again.</p>}
+      {confirmExit && (
+        <ConfirmDialog
+          action="Sign out"
+          busy={signingOut}
+          cancel={() => askExit(false)}
+          confirm={() => void signOut()}
+          error={signOutError ? "Could not sign out. Try again." : undefined}
+        />
+      )}
     </div>
   );
 }

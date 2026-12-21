@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { chatURL } from "./WhatsApp";
 import Image from "next/image";
 import { useId, useRef, useState } from "react";
 import StoreLinks from "./StoreLinks";
@@ -72,18 +74,25 @@ export default function StoreFooter({
               height={241}
             />
             <p>Unusual gadgets for curious minds.</p>
+            {chatURL && (
+              <a
+                className={s.chatLink}
+                href={chatURL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp us ↗
+              </a>
+            )}
             <div className={s.social}>
               <StoreLinks />
             </div>
           </div>
           <nav className={s.links} aria-label="Footer">
             <div>
-              <button
-                type="button"
-                onClick={(e) => onOpen("All products", e.currentTarget)}
-              >
-                Shop all
-              </button>
+              <h3>Shop</h3>
+              <Link href="/">Home</Link>
+              <Link href="/shop">Shop all</Link>
               <button
                 type="button"
                 onClick={() => {
@@ -103,17 +112,26 @@ export default function StoreFooter({
               >
                 Categories
               </button>
-              {info("Delivery")}
+              <Link href="/wishlist">Wishlist</Link>
             </div>
             <div>
+              <h3>Support</h3>
               <button
                 type="button"
                 onClick={(e) => onOpen("Contact us", e.currentTarget)}
               >
                 Contact us
               </button>
+              {info("Delivery")}
               {info("Privacy")}
               {info("Terms")}
+            </div>
+            <div>
+              <h3>My account</h3>
+              <Link href="/auth">Dashboard</Link>
+              <Link href="/auth?tab=orders">My orders</Link>
+              <Link href="/auth?tab=addresses">Addresses</Link>
+              <Link href="/auth?tab=profile">My profile</Link>
             </div>
           </nav>
           <button
@@ -137,7 +155,10 @@ export default function StoreFooter({
             </svg>
           </button>
         </div>
-        <p className={s.copyright}>© 2026 Burneeys</p>
+        <p className={s.copyright}>
+          <span>Sri Lanka · LKR</span>
+          <span>© 2026 Burneeys. All rights reserved.</span>
+        </p>
       </div>
       <dialog
         ref={popup}
