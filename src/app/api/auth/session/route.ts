@@ -1,3 +1,4 @@
+import { safePhoto } from "../../../../lib/auth/google";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getPrisma } from "../../../../lib/prisma";
@@ -39,7 +40,20 @@ function unavailable() {
 export async function GET() {
   try {
     const user = await currentUser();
-    return reply({ email: user?.email ?? null });
+    return reply(
+      user
+        ? {
+            email: user.email,
+            name: user.name,
+            image: safePhoto(user.image),
+            google: user.google,
+            canLink:
+              user.role === "CUSTOMER" &&
+              !user.google &&
+              process.env.NODE_ENV === "development",
+          }
+        : { email: null },
+    );
   } catch {
     return unavailable();
   }

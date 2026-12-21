@@ -28,6 +28,13 @@ export async function currentUser() {
           emailVerified: true,
           disabledAt: true,
           role: true,
+          name: true,
+          image: true,
+          accounts: {
+            where: { provider: "google" },
+            select: { id: true },
+            take: 1,
+          },
         },
       },
     },
@@ -41,5 +48,12 @@ export async function currentUser() {
   )
     return null;
   const { id, email, role } = session.user;
-  return { id, email, role };
+  return {
+    id,
+    email,
+    role,
+    name: session.user.name,
+    image: session.user.image,
+    google: session.user.accounts.length > 0,
+  };
 }

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import Gadget from "../../components/home/Gadget";
@@ -201,8 +202,28 @@ export default function AuthPreview() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [sending, send] = useState(false);
   const [account, setAccount] = useState<string | null | undefined>(undefined);
+  const [profile, setProfile] = useState<{
+    name?: string;
+    image?: string;
+    google?: boolean;
+    canLink?: boolean;
+  }>({});
+  const [notice, message] = useState("");
   const [offline, setOffline] = useState(false);
   useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get("google");
+    const notices: Record<string, string> = {
+      existing:
+        "This email already has a Burneeys account. Sign in with your password, open My account, then choose Link Google.",
+      mismatch:
+        "Use the Google account with the same email as your customer account.",
+      retry: "Google sign-in could not finish. Please try again.",
+      cancel: "Google sign-in cancelled.",
+      config: "Check Google settings in .env.local and restart Next.js.",
+      linked: "Google account linked.",
+    };
+    const noticeText =
+      result && Object.hasOwn(notices, result) ? notices[result] : "";
     let request: AbortController | undefined;
     async function refresh() {
       request?.abort();
@@ -217,6 +238,8 @@ export default function AuthPreview() {
         const data = await res.json();
         if (!controller.signal.aborted) {
           setAccount(data.email);
+          setProfile(data);
+          message(noticeText);
           setOffline(false);
         }
       } catch {
@@ -368,6 +391,12 @@ export default function AuthPreview() {
   }
   return (
     <main className={s.page} data-right={signup}>
+      <form
+        id="burneeys-google"
+        hidden
+        action="/api/auth/google"
+        method="post"
+      />
       <nav>
         <Link href="/">← Back to shop</Link>
         <span>Burneeys account</span>
@@ -409,8 +438,29 @@ export default function AuthPreview() {
           ) : account ? (
             <div>
               <h1>My account</h1>
+              {profile.image && (
+                <Image
+                  unoptimized
+                  src={profile.image}
+                  referrerPolicy="no-referrer"
+                  width={58}
+                  height={58}
+                  alt=""
+                  style={{ borderRadius: "50%" }}
+                />
+              )}
+              {profile.name && <p>{profile.name}</p>}
+              {notice && <p role="status">{notice}</p>}
+              {profile.google && !notice && <p>Google account linked</p>}
               <p style={{ overflowWrap: "anywhere" }}>Signed in as {account}</p>
               {err && <p role="alert">{err}</p>}
+              {profile.canLink && (
+                <form method="post" action="/api/auth/google?intent=link">
+                  <button disabled={sending} className={s.google}>
+                    <b>G</b>Link Google
+                  </button>
+                </form>
+              )}
               <button className={s.primary} disabled={sending} onClick={logout}>
                 {sending ? "Signing out…" : "Sign out"}
               </button>
@@ -461,7 +511,11 @@ export default function AuthPreview() {
               {join && (
                 <p>Use your Resend account email and a unique test password.</p>
               )}
-              {login && <p>Use your verified email address and password.</p>}
+              {login && (
+                <p role="status">
+                  {notice || "Use your verified email address and password."}
+                </p>
+              )}
               {forgot && <p>Enter your verified email to request a code.</p>}
               {mode !== "reset" && (!forgot || channel === "Email") && (
                 <label>
@@ -623,7 +677,17 @@ export default function AuthPreview() {
               {(join || login) && (
                 <>
                   <div className={s.or}>or</div>
-                  <button type="button" className={s.google} disabled>
+                  <button
+                    type="submit"
+                    form="burneeys-google"
+                    className={s.google}
+                    disabled={
+                      sending ||
+                      busy ||
+                      !!fall ||
+                      process.env.NODE_ENV !== "development"
+                    }
+                  >
                     <b>G</b>Continue with Google
                   </button>
                 </>
