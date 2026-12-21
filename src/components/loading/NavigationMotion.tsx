@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { WhatsAppButton } from "../layout/WhatsApp";
 import s from "./Motion.module.css";
 
 export function signalNavigation(destination: string) {
@@ -76,6 +77,7 @@ export default function NavigationMotion() {
   }, []);
   return (
     <>
+      <WhatsAppButton />
       <div ref={strip} aria-hidden="true" className={s.strip} />
       <div ref={entry} className={s.entry} aria-hidden="true">
         <div className={s.track}>

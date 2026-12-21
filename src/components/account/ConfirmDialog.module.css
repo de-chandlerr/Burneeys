@@ -1,0 +1,130 @@
+.popup {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  height: fit-content;
+  overflow: auto;
+  border: none;
+  border-radius: 20px;
+  background: white;
+  color: #0b122b;
+  padding: 24px;
+  box-shadow: 0 24px 72px #07133333;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.popup::backdrop {
+  background: #07122c66;
+  backdrop-filter: blur(5px);
+}
+.popup .heading,
+.popup .buttons,
+.popup .mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.popup .heading h2 {
+  font: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.popup .mark {
+  background: #fff0f2;
+  color: #b32243;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  flex: none;
+}
+.popup .heading button {
+  margin-left: auto;
+  font-size: 26px;
+  width: 36px;
+  min-height: 40px;
+}
+.copy {
+  margin: 18px 0 22px;
+  line-height: 1.5;
+  color: #4c5971;
+  font-size: 16px;
+}
+.copy strong {
+  color: #10162c;
+}
+.copy p {
+  margin-top: 8px;
+}
+.popup .buttons {
+  justify-content: flex-end;
+}
+.popup .buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dce1ed;
+  background: white;
+  color: #10162c;
+  border-radius: 11px;
+  padding: 10px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 46px;
+}
+.popup .buttons .confirm {
+  color: white;
+  background: #b22243;
+  border-color: #b22243;
+}
+.popup .buttons .confirm:hover {
+  color: white;
+  background: #931836;
+}
+.popup button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.error {
+  color: #af2242;
+  margin-bottom: 12px;
+}
+@media (max-width: 480px) {
+  .popup {
+    padding: 18px;
+  }
+  .popup .heading h2 {
+    font-size: 20px;
+  }
+  .popup .buttons button {
+    padding: 10px 12px;
+  }
+  .popup .buttons {
+    gap: 8px;
+  }
+  .popup .mark {
+    height: 36px;
+    width: 36px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .popup[open] {
+    animation: enter 0.2s ease-out;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState } from "react";
+import Link from "next/link";
 import s from "./InsideGadget.module.css";
 
 function Clock() {
@@ -169,6 +170,11 @@ const services = [
     "M12 2 2 7v10l10 5 10-5V7L12 2M2 7l10 5 10-5M12 12v10M7 4.5l10 5V13",
   ],
   [
+    "Save for later",
+    "View your wishlist ↗",
+    "M12 21 3.8 13a5.7 5.7 0 0 1 8.2-8 5.7 5.7 0 0 1 8.2 8Z",
+  ],
+  [
     "Need help?",
     "Contact us ↗",
     "M21 11a9 8 0 0 1-9 8q-2 0-4-.8L3 21l1.3-5.4A9 8 0 1 1 21 11ZM8 11h.1M12 11h.1M16 11h.1",
@@ -242,7 +248,13 @@ export default function InsideGadget({
                 </span>
               </>
             );
-            return i === 2 ? (
+            if (i === 2)
+              return (
+                <Link key={title} href="/wishlist">
+                  {content}
+                </Link>
+              );
+            return i === 3 ? (
               <button
                 type="button"
                 key={title}

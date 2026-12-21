@@ -1,0 +1,86 @@
+.chat {
+  position: fixed;
+  z-index: 45;
+  left: max(24px, env(safe-area-inset-left));
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: white;
+  background: #12b965;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 5px 18px #072f252e;
+  transition: background 0.2s;
+}
+.chat:hover {
+  background: #0b9952;
+}
+.chat:focus-visible {
+  outline: 3px solid #2563ff;
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  .chat {
+    width: 48px;
+    height: 48px;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  .chat {
+    display: none;
+  }
+}
+.tip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  width: max-content;
+  max-width: calc(100vw - 112px);
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #080e25;
+  color: white;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 500;
+  box-shadow: 0 5px 18px #080e2524;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-5px, -50%);
+}
+.tip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+.chat:focus-visible .tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+@media (hover: hover) {
+  .chat:hover .tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tip {
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s ease,
+      visibility 0.18s;
+  }
+}

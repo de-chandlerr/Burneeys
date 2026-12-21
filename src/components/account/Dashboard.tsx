@@ -1,6 +1,8 @@
 "use client";
+import ConfirmDialog from "./ConfirmDialog";
 import Skeleton from "../loading/Skeleton";
 import { signalNavigation } from "../loading/NavigationMotion";
+import Addresses, { useAddresses, AddressSummary } from "./Addresses";
 import Profile, { type Customer } from "./Profile";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,7 +54,6 @@ const pages = {
   address: "Addresses",
   profile: "My profile",
   security: "Security",
-  bell: "Notifications",
 };
 type Page = keyof typeof pages;
 const sections: Record<Page, string> = {
@@ -62,7 +63,6 @@ const sections: Record<Page, string> = {
   address: "addresses",
   profile: "profile",
   security: "security",
-  bell: "notifications",
 };
 
 function currentSection(): Page {
@@ -97,6 +97,13 @@ export default function Dashboard({
   busy,
   logout,
 }: Props) {
+  useEffect(() => {
+    // Retain only a visual preference for this document, never account data.
+    document.documentElement.setAttribute("data-burneeys-dashboard-seen", "");
+  }, []);
+  const [compact, setCompact] = useState(false);
+  const [confirmExit, askExit] = useState(false);
+  const book = useAddresses();
   const [tab, select] = useState<Page>(currentSection);
   const drawer = useRef<HTMLDialogElement>(null),
     basket = useRef<HTMLDialogElement>(null),
@@ -233,11 +240,13 @@ export default function Dashboard({
         ).map((k) => (
           <button
             key={k}
+            aria-label={pages[k]}
+            title={compact ? pages[k] : undefined}
             aria-current={tab === k ? "page" : undefined}
             onClick={() => go(k)}
           >
             {icon(k)}
-            {pages[k]}
+            <span>{pages[k]}</span>
           </button>
         ))}
       </nav>
@@ -255,7 +264,7 @@ export default function Dashboard({
       </div>
       <div className={s.item}>
         <i>{icon("address")}</i>
-        <p>Saved addresses will appear here.</p>
+        <AddressSummary book={book} />
       </div>
     </section>
   );
@@ -345,12 +354,32 @@ export default function Dashboard({
           />
         </Link>
         <button
-          className={s.desktop}
+          type="button"
+          className={s.bell}
           aria-label="Notifications"
-          onClick={() => go("bell")}
+          popoverTarget="account-alerts"
         >
           {icon("bell")}
         </button>
+        <section
+          id="account-alerts"
+          popover="auto"
+          aria-label="Notifications"
+          className={s.alerts}
+        >
+          <div>
+            <h2>Notifications</h2>
+            <button
+              type="button"
+              aria-label="Close notifications"
+              popoverTarget="account-alerts"
+              popoverTargetAction="hide"
+            >
+              {icon("close")}
+            </button>
+          </div>
+          <p>No new notifications</p>
+        </section>
         <button
           className={s.desktop}
           onClick={() => go("heart")}
@@ -365,12 +394,29 @@ export default function Dashboard({
         >
           {icon("bag")}
         </button>
-        <button aria-label="My profile" onClick={() => go("profile")}>
+        <button
+          className={s.online}
+          aria-label="My profile"
+          onClick={() => go("profile")}
+        >
           {avatar}
         </button>
       </header>
       <div className={s.layout}>
-        <aside>{navigation}</aside>
+        <aside id="dashboard-navigation" data-compact={compact}>
+          <button
+            type="button"
+            className={s.fold}
+            aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+            title={compact ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!compact}
+            aria-controls="dashboard-navigation"
+            onClick={() => setCompact((value) => !value)}
+          >
+            {icon("right")}
+          </button>
+          {navigation}
+        </aside>
         <dialog
           className={s.drawer}
           ref={drawer}
@@ -396,9 +442,6 @@ export default function Dashboard({
           </button>
           {navigation}
           <div className={s.extra}>
-            <button onClick={() => go("bell")}>
-              {icon("bell")}Notifications
-            </button>
             <button
               onClick={() => {
                 drawer.current?.close();
@@ -422,19 +465,22 @@ export default function Dashboard({
                   pages[tab]
                 )}
               </h1>
+              {tab === "address" && (
+                <p>Choose where your orders are delivered.</p>
+              )}
               {tab === "overview" && (
                 <p>Track orders and find your saved gadgets.</p>
               )}
             </div>
             <div className={s.accountActions}>
-              <Link className={s.shop} href="/shop">
+              <Link className={s.shop} href="/">
                 Back to shop {icon("arrow")}
               </Link>
               <button
                 type="button"
                 className={s.exit}
                 disabled={busy}
-                onClick={() => void logout()}
+                onClick={() => askExit(true)}
               >
                 {icon("exit")}
                 {busy ? "Signing out…" : "Sign out"}
@@ -522,12 +568,7 @@ export default function Dashboard({
               {history}
             </>
           )}
-          {tab === "address" && address}
-          {tab === "bell" && (
-            <section>
-              <h2>No new notifications</h2>
-            </section>
-          )}
+          {tab === "address" && <Addresses book={book} />}
           {tab === "profile" &&
             (person ? (
               <Profile
@@ -562,6 +603,17 @@ export default function Dashboard({
           {tab === "overview" && googleLink}
         </main>
       </div>
+      {confirmExit && (
+        <ConfirmDialog
+          action="Sign out"
+          busy={busy}
+          cancel={() => askExit(false)}
+          confirm={() => {
+            askExit(false);
+            void logout();
+          }}
+        />
+      )}
       <Cart ref={basket} shopping={shopping} />
       <Toast />
     </div>

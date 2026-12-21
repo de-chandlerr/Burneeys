@@ -111,6 +111,8 @@ model PasswordReset {
 }
 
 model Address {
+  label         String   @default("Home")
+  isDefault     Boolean  @default(false)
   id            String   @id @default(cuid())
   userId        String
   recipientName String
