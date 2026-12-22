@@ -61,9 +61,11 @@ import { categories, products as items } from "../home/products";
 export default function StoreHeader({
   ref,
   catalogue = false,
+  activeTab = catalogue ? "shop" : "home",
   shopping,
 }: {
   catalogue?: boolean;
+  activeTab?: "home" | "shop" | null;
   shopping?: Shopping;
   ref?: Ref<{ showProduct: (name: string, from: HTMLButtonElement) => void }>;
 }) {
@@ -360,6 +362,7 @@ export default function StoreHeader({
             <div className={s.links}>
               <Link
                 href="/"
+                aria-current={activeTab === "home" ? "page" : undefined}
                 onClick={() => {
                   setPanel("");
                   if (window.location.pathname === "/") window.scrollTo(0, 0);
@@ -369,7 +372,7 @@ export default function StoreHeader({
               </Link>
               <Link
                 href="/shop"
-                aria-current={catalogue ? "page" : undefined}
+                aria-current={activeTab === "shop" ? "page" : undefined}
                 onClick={() => setPanel("")}
               >
                 Shop All
@@ -572,6 +575,7 @@ export default function StoreHeader({
           <nav className={s.mobile} aria-label="Mobile navigation">
             <Link
               href="/"
+              aria-current={activeTab === "home" ? "page" : undefined}
               onClick={() => {
                 menu.current?.close();
                 if (window.location.pathname === "/") window.scrollTo(0, 0);
@@ -579,7 +583,11 @@ export default function StoreHeader({
             >
               Home
             </Link>
-            <Link href="/shop" onClick={() => menu.current?.close()}>
+            <Link
+              href="/shop"
+              aria-current={activeTab === "shop" ? "page" : undefined}
+              onClick={() => menu.current?.close()}
+            >
               Shop All
             </Link>
             <details>

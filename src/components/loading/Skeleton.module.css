@@ -1,6 +1,6 @@
 .shell {
   min-height: 100dvh;
-  background: #f6f7fc;
+  background: var(--page-background);
 }
 .top {
   background: #080e25;
@@ -36,7 +36,7 @@
 .banner,
 .hero {
   display: block;
-  background: linear-gradient(105deg, #e6eaf4 30%, #f4f7ff 47%, #e6eaf4 65%);
+  background: linear-gradient(105deg, #f5f5f5 30%, #ffffff 47%, #f5f5f5 65%);
   background-size: 260% 100%;
   border-radius: 10px;
   animation: light 1.5s linear infinite;
@@ -79,7 +79,7 @@
 .card {
   background: white;
   padding: 14px;
-  border: 1px solid #e2e5ee;
+  border: none;
   border-radius: 18px;
 }
 .media,

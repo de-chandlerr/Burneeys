@@ -1,5 +1,5 @@
 .page {
-  background: #f8f7ff;
+  background: var(--page-background);
   color: #0b0814;
   min-height: 65svh;
   padding: clamp(25px, 3vw, 44px) 0 0;

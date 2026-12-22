@@ -1,5 +1,5 @@
 .section {
-  background: #f8f7ff;
+  background: var(--page-background);
   color: #0b0814;
   padding-block: clamp(36px, 3.4vw, 52px);
 }

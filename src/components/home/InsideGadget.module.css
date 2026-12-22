@@ -1,5 +1,5 @@
 .area {
-  background: #f8f7ff;
+  background: var(--page-background);
   color: #0b0814;
   padding-bottom: clamp(32px, 5vw, 72px);
 }

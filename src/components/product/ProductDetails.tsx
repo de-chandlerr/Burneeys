@@ -1,39 +1,16 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useId } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import StoreHeader from "../layout/StoreHeader";
 import StoreFooter from "../layout/StoreFooter";
 import Gadget from "../home/Gadget";
-import { products } from "../home/products";
-import { prices } from "../home/prices";
-import { finishes, useShopping } from "../home/useShopping";
+import type { CatalogueProduct as Item } from "../../lib/catalogue";
+
+import { useShopping } from "../home/useShopping";
 import s from "./ProductDetails.module.css";
 
 const money = (n: number) => "Rs. " + n.toLocaleString("en-US");
-type Item = (typeof products)[number];
-const details: Record<
-  string,
-  { intro: string; spec: string; images: string[] }
-> = {
-  clock: {
-    intro:
-      "Two hands float inside an open ring. A quiet visual trick for your desk, shelf or bedside table.",
-    spec: "Analog display · Open ring · Tabletop base",
-    images: ["front", "/images/categories/time.webp", "detail"],
-  },
-  hourglass: {
-    intro: "Watch amber lights fall through the centre of a digital hourglass.",
-    spec: "Amber LED display · Twin diamond panels · Tabletop base",
-    images: ["front", "/images/categories/glow.webp", "detail"],
-  },
-  visualizer: {
-    intro:
-      "A row of colourful lights brings the rhythm of your music to your desk.",
-    spec: "Multicolour LED bars · Landscape display · Tabletop",
-    images: ["front", "/images/categories/sound.webp", "detail"],
-  },
-};
 const tabs = ["Product details", "Specifications", "Delivery"];
 const paths = {
   heart: "M12 21 3 12C-2 5 7-1 12 6c5-7 14-1 9 6Z",
@@ -63,21 +40,23 @@ function Icon({ name }: { name: keyof typeof paths }) {
 function Gallery({ item, finish }: { item: Item; finish: string }) {
   const [index, select] = useState(0);
   const zoom = useRef<HTMLDialogElement>(null);
-  const images = details[item.id].images;
+  const images = item.images.length
+    ? item.images
+    : [{ source: "front", alt: item.title }];
   const start = Math.floor(index / 4) * 4;
-  function media(src: string, small = false) {
+  function media({ source: src, alt }: Item["images"][number], small = false) {
     return (
       <span
         className={s.media}
         data-detail={src === "detail"}
         data-grey={finish === "Graphite"}
       >
-        {src.startsWith("/") ? (
+        {src.startsWith("/") || src.startsWith("https://") ? (
           <Image
             src={src}
             fill
             unoptimized
-            alt={item.title}
+            alt={alt || item.title}
             style={{ objectFit: "contain" }}
           />
         ) : (
@@ -144,20 +123,37 @@ function Gallery({ item, finish }: { item: Item; finish: string }) {
     </div>
   );
 }
-export default function ProductDetails({ item }: { item: Item }) {
+export default function ProductDetails({
+  item,
+  initialFinish,
+  related,
+}: {
+  item: Item;
+  initialFinish: string;
+  related: Item[];
+}) {
+  const finishGroup = useId();
   const shopping = useShopping();
   const header = useRef<{
     showProduct: (name: string, from: HTMLButtonElement) => void;
   }>(null);
   const review = useRef<HTMLDialogElement>(null);
-  const [finish, setFinish] = useState("Black"),
+  const [finish, setFinish] = useState(initialFinish),
     [qty, setQty] = useState(1),
     [tab, setTab] = useState(0);
   const { id, title } = item;
-  const data = details[id];
+  const variant =
+    item.variants.find((v) => v.finish === finish) ?? item.variants[0];
+  const existing =
+    shopping.lines.find((l) => l.id === id && l.finish === finish)?.quantity ??
+    0;
+  const price = variant.price;
+  const available = variant.inStock && qty <= variant.units;
+  const canAdd = available && qty + existing <= variant.units;
+
   const saved = shopping.saved.includes(id);
   function add() {
-    shopping.add(id, finish, qty);
+    if (canAdd) shopping.add(id, finish, qty);
   }
   return (
     <>
@@ -171,25 +167,43 @@ export default function ProductDetails({ item }: { item: Item }) {
           <Gallery item={item} finish={finish} />
           <section className={s.copy}>
             <div className={s.meta}>
-              {item.groups[0].toUpperCase()} <small>In stock</small>
+              {item.categories[0]?.name.toUpperCase()}{" "}
+              <small aria-live="polite" data-empty={!variant.inStock}>
+                {!variant.inStock
+                  ? "Sold out"
+                  : variant.lowStock
+                    ? "Low stock"
+                    : "In stock"}
+              </small>
             </div>
             <h1>{title}</h1>
-            <strong>{money(prices[id])}</strong>
-            <p>{data.intro}</p>
+            <strong>
+              {money(price)}{" "}
+              {variant.onSale && <del>{money(variant.regularPrice)}</del>}
+            </strong>
+            <p>{item.intro || item.description}</p>
             <fieldset className={s.finish}>
               <legend>Finish</legend>
-              {finishes.map((f) => (
+              {item.variants.map(({ finish: f, inStock }) => (
                 <label key={f}>
                   <input
                     type="radio"
-                    name="finish"
+                    name={finishGroup}
                     value={f}
                     checked={finish === f}
                     onChange={() => {
                       setFinish(f);
+                      setQty(1);
                     }}
                   />
+                  <span
+                    aria-hidden="true"
+                    className={s.swatch}
+                    data-finish={f}
+                    data-selected={finish === f}
+                  />
                   {f}
+                  {!inStock && <small>Sold out</small>}
                 </label>
               ))}
             </fieldset>
@@ -198,7 +212,7 @@ export default function ProductDetails({ item }: { item: Item }) {
               <div>
                 <button
                   aria-label="Decrease quantity"
-                  disabled={qty === 1}
+                  disabled={!variant.inStock || qty <= 1}
                   onClick={() => {
                     setQty(qty - 1);
                   }}
@@ -208,6 +222,7 @@ export default function ProductDetails({ item }: { item: Item }) {
                 <output>{qty}</output>
                 <button
                   aria-label="Increase quantity"
+                  disabled={!variant.inStock || qty >= variant.units}
                   onClick={() => {
                     setQty(qty + 1);
                   }}
@@ -217,11 +232,14 @@ export default function ProductDetails({ item }: { item: Item }) {
               </div>
             </div>
             <div className={s.actions}>
-              <button onClick={add}>
+              <button disabled={!canAdd} onClick={add}>
                 <Icon name="bag" />
-                Add to cart
+                {variant.inStock ? "Add to cart" : "Sold out"}
               </button>
-              <button onClick={() => review.current?.showModal()}>
+              <button
+                disabled={!available}
+                onClick={() => review.current?.showModal()}
+              >
                 Buy now <Icon name="arrow" />
               </button>
               <button
@@ -232,6 +250,12 @@ export default function ProductDetails({ item }: { item: Item }) {
                 <Icon name="heart" />
               </button>
             </div>
+            {available && !canAdd && (
+              <p role="status">
+                Your cart and this quantity exceed the stock available for{" "}
+                {finish}.
+              </p>
+            )}
             <div className={s.delivery}>
               <Icon name="truck" />
               Islandwide delivery <span>•</span> Cash on delivery
@@ -249,31 +273,57 @@ export default function ProductDetails({ item }: { item: Item }) {
           {
             [
               item.description,
-              data.spec + " · " + finish,
+              [
+                ...item.specifications.map((x) => x.label + ": " + x.value),
+                finish,
+                item.warranty && "Warranty: " + item.warranty,
+              ]
+                .filter(Boolean)
+                .join(" · "),
               "Islandwide delivery in Sri Lanka. Cash on delivery available.",
             ][tab]
           }
         </p>
-        <section className={s.related}>
-          <h2>You may also like</h2>
-          {products
-            .filter((p) => p.id !== id)
-            .map((p) => (
-              <Link key={p.id} href={"/shop/" + p.id}>
+        {item.videoUrl && /^(https:\/\/|\/[^/])/.test(item.videoUrl) && (
+          <a
+            className={s.demo}
+            href={item.videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Watch product demo ↗
+          </a>
+        )}
+        {related.length > 0 && (
+          <section className={s.related}>
+            <h2>You may also like</h2>
+            {related.map((p) => (
+              <Link key={p.id} href={"/shop/" + encodeURIComponent(p.id)}>
                 <span>
                   <Gadget id={p.id} paused />
                 </span>
                 {p.title}
-                <b>{money(prices[p.id])}</b>
+                <b>
+                  {p.inStock
+                    ? money(
+                        Math.min(
+                          ...p.variants
+                            .filter((v) => v.inStock)
+                            .map((v) => v.price),
+                        ),
+                      )
+                    : "Sold out"}
+                </b>
               </Link>
             ))}
-        </section>
+          </section>
+        )}
         <dialog ref={review} className={s.review} aria-label="Order preview">
           <h2>Order preview</h2>
           <p>
             {qty} × {title} · {finish}
           </p>
-          <strong>{money(qty * prices[id])}</strong>
+          <strong>{money(qty * price)}</strong>
           <p>Checkout is not connected yet. No order has been placed.</p>
           <button onClick={() => review.current?.close()}>Close</button>
         </dialog>

@@ -1,8 +1,8 @@
 .screen {
-  background: #f5f7fd;
+  background: var(--page-background);
   min-height: 100dvh;
   overflow: hidden;
-  --fill: #e6ebf5;
+  --fill: #f5f5f5;
 }
 .screen * {
   box-sizing: border-box;
@@ -81,12 +81,12 @@
   flex: none;
   padding: 38px 20px;
   background: white;
-  border-right: 1px solid #e4e8f2;
+  border-right: 1px solid #e5e5e5;
 }
 .person {
   margin: 0 10px 24px;
   padding-bottom: 24px;
-  border-bottom: 1px solid #e4e8f2;
+  border-bottom: 1px solid #e5e5e5;
 }
 .person i:first-child {
   width: 50px;
@@ -147,7 +147,7 @@
   gap: 20px;
 }
 .cards > div {
-  border: 1px solid #e4e8f2;
+  border: 1px solid #e5e5e5;
   border-radius: 20px;
   padding: 26px;
   background: white;

@@ -1,0 +1,33 @@
+.low {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 3% 3%;
+  line-height: 1.4;
+  font-size: clamp(13px, 6.25cqw, 16px);
+  font-weight: 500;
+  color: #c65d13;
+}
+.low::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #ed8736;
+  margin-left: 3px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #ed873622;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .low::before {
+    animation: lowPulse 1.65s ease-out infinite;
+  }
+}
+@keyframes lowPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #ed873635;
+  }
+  70% {
+    box-shadow: 0 0 0 6px #ed873600;
+  }
+}

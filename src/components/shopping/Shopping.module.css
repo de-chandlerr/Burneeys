@@ -4,6 +4,7 @@
   background: white;
 }
 .wish {
+  background: var(--page-background);
   min-height: 65svh;
   padding: 32px 0 60px;
 }
@@ -66,7 +67,7 @@
   cursor: pointer;
 }
 .wish > section {
-  background: white;
+  background: var(--page-background);
   padding-bottom: 30px;
 }
 .wish article button[aria-pressed="true"] svg {
@@ -209,7 +210,7 @@
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  background: radial-gradient(white, #ebedfa);
+  background: #ffffff;
   border-radius: 12px;
   overflow: hidden;
 }

@@ -4,11 +4,10 @@ import Link from "next/link";
 import StoreHeader from "../layout/StoreHeader";
 import StoreFooter from "../layout/StoreFooter";
 import { useShopping } from "../home/useShopping";
-import { products } from "../home/products";
-import { prices } from "../home/prices";
+import type { Listing } from "../../lib/listing";
 import FeaturedProducts from "../home/FeaturedProducts";
 import s from "./Shopping.module.css";
-export default function Wishlist() {
+export default function Wishlist({ products }: Pick<Listing, "products">) {
   const shopping = useShopping();
   const header = useRef<{
     showProduct: (name: string, from: HTMLButtonElement) => void;
@@ -19,14 +18,12 @@ export default function Wishlist() {
   );
   if (sort === "name") entries.sort((a, b) => a.title.localeCompare(b.title));
   if (sort === "low" || sort === "high")
-    entries.sort(
-      (a, b) => (prices[a.id] - prices[b.id]) * (sort === "low" ? 1 : -1),
-    );
+    entries.sort((a, b) => (a.price - b.price) * (sort === "low" ? 1 : -1));
   const open = (name: string, from: HTMLButtonElement) =>
     header.current?.showProduct(name, from);
   return (
     <>
-      <StoreHeader catalogue shopping={shopping} ref={header} />
+      <StoreHeader catalogue activeTab={null} shopping={shopping} ref={header} />
       <main className={s.wish}>
         <div className={s.wrap}>
           <nav aria-label="Breadcrumb">
@@ -53,7 +50,8 @@ export default function Wishlist() {
         {entries.length ? (
           <>
             <FeaturedProducts
-              entries={entries}
+              listing={entries}
+              compact
               shopping={shopping}
               onView={open}
             />

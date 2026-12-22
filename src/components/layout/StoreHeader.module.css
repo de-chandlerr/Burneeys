@@ -154,13 +154,16 @@
   min-width: 20px;
   line-height: 20px;
 }
+.header[data-catalogue="true"] .nav,
 .nav:is([data-open="true"], :has(:focus-visible)) {
   background: white;
   color: #101020;
 }
+.header[data-catalogue="true"] .nav .logo img,
 .nav:is([data-open="true"], :has(:focus-visible)) .logo img {
   filter: invert(1);
 }
+.header[data-catalogue="true"] .nav .actions,
 .nav:is([data-open="true"], :has(:focus-visible)) .actions {
   color: var(--blue);
 }
@@ -176,11 +179,54 @@
     color: var(--blue);
   }
 }
-.links :is(button, a):hover,
-.dropdown > button[aria-expanded="true"] {
+.links > :is(a, button),
+.dropdown > button {
+  position: relative;
+}
+.links > a[aria-current="page"],
+.mobile > a[aria-current="page"] {
   color: #164cd9;
-  text-decoration: underline;
-  text-underline-offset: 7px;
+}
+.header[data-catalogue="false"] .nav:not(:hover, [data-open="true"], :has(:focus-visible)) .links > a[aria-current="page"] {
+  color: #76adff;
+}
+.links > :is(a, button)::after,
+.dropdown > button::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  border-bottom: 1px solid rgb(22 76 217 / 80%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .links > :is(a, button),
+  .dropdown > button {
+    transition: color 0.28s ease;
+  }
+  .links > :is(a, button)::after,
+  .dropdown > button::after {
+    transition: width 0.28s ease;
+  }
+}
+@media (hover: hover) {
+  .links > :is(a, button):hover,
+  .dropdown > button:hover {
+    color: #164cd9;
+  }
+  .links > :is(a, button):hover::after,
+  .dropdown > button:hover::after {
+    width: 100%;
+  }
+}
+.links > :is(a, button):focus-visible,
+.dropdown > button:is(:focus-visible, [aria-expanded="true"]) {
+  color: #164cd9;
+}
+.links > :is(a, button):focus-visible::after,
+.dropdown > button:is(:focus-visible, [aria-expanded="true"])::after {
+  width: 100%;
 }
 .mega,
 .panel {
@@ -453,7 +499,7 @@
   color: #174dea;
 }
 .picks button:first-child svg {
-  background: #f3f4fc;
+  background: #ffffff;
   border-radius: 12px;
   padding: 32px 0 8px;
   box-sizing: border-box;
@@ -558,7 +604,7 @@
   }
 }
 .header[data-catalogue="true"] {
-  background: #080d26;
+  background: white;
 }
 .header[data-catalogue="true"] .nav {
   position: relative;
@@ -566,8 +612,4 @@
 }
 .header[data-catalogue="true"] .panel {
   top: 100%;
-}
-.links a[aria-current="page"] {
-  text-decoration: underline;
-  text-underline-offset: 7px;
 }

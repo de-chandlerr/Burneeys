@@ -5,17 +5,12 @@ import StoreHeader from "../layout/StoreHeader";
 import StoreFooter from "../layout/StoreFooter";
 import FeaturedProducts from "../home/FeaturedProducts";
 import { useShopping } from "../home/useShopping";
-import { products, categories } from "../home/products";
-import { prices } from "../home/prices";
+import type { Listing } from "../../lib/listing";
 import s from "./ShopAll.module.css";
 
-const ceiling = Math.max(
-  1000,
-  ...Object.values(prices).map((p) => Math.ceil(p / 1000) * 1000),
-);
 const money = (n: number) => "Rs. " + n.toLocaleString("en-US");
 type Bounds = [number, number];
-function readPrice(raw: string | null): Bounds {
+function readPrice(raw: string | null, ceiling: number): Bounds {
   const [low, high] = raw?.split("-").map(Number) ?? [];
   return Number.isInteger(low) &&
     Number.isInteger(high) &&
@@ -33,14 +28,11 @@ const orders = [
   "Name: A to Z",
 ];
 const groups = ["Filters", "Category", "Price", "Availability", "Sort"];
-// Catalogue order and stock are sample values until inventory is connected.
-const stock: Record<string, boolean> = {
-  clock: true,
-  hourglass: true,
-  visualizer: true,
-};
-
-export default function ShopAll() {
+export default function ShopAll({ products, categories }: Listing) {
+  const ceiling = Math.max(
+    1000,
+    ...products.map((p) => Math.ceil(p.price / 1000) * 1000),
+  );
   const params = useSearchParams();
   const header = useRef<{
     showProduct: (name: string, from: HTMLButtonElement) => void;
@@ -54,7 +46,7 @@ export default function ShopAll() {
   const option = (key: string, values: string[]) =>
     Math.max(0, values.indexOf(params.get(key) ?? ""));
   const [draft, setDraft] = useState<Bounds | null>(null);
-  const [low, high] = draft ?? readPrice(params.get("price"));
+  const [low, high] = draft ?? readPrice(params.get("price"), ceiling);
   const price = low > 0 || high < ceiling;
   const handle = useRef(0);
   function commit(bounds: Bounds) {
@@ -118,19 +110,17 @@ export default function ShopAll() {
     };
   }, [open]);
   const results = products.filter((item) => {
-    const amount = prices[item.id];
+    const amount = item.price;
 
     return (
       (!chosen.length || chosen.some((c) => item.groups.includes(c))) &&
       amount >= low &&
       amount <= high &&
-      (!availabilityIndex || (stock[item.id] ? 1 : 2) === availabilityIndex)
+      (!availabilityIndex || (item.inStock ? 1 : 2) === availabilityIndex)
     );
   });
   if (order === 1 || order === 2)
-    results.sort(
-      (a, b) => (prices[a.id] - prices[b.id]) * (order === 1 ? 1 : -1),
-    );
+    results.sort((a, b) => (a.price - b.price) * (order === 1 ? 1 : -1));
   if (order === 3) results.sort((a, b) => a.title.localeCompare(b.title));
   function radios(
     label: string,
@@ -410,7 +400,8 @@ export default function ShopAll() {
         </div>
         {results.length ? (
           <FeaturedProducts
-            entries={results}
+            listing={results}
+            compact
             shopping={shopping}
             onView={(name, from) => header.current?.showProduct(name, from)}
           />

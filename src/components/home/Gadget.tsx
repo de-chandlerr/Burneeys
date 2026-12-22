@@ -15,7 +15,12 @@ function Clock({ metal, paused }: { metal: string; paused: boolean }) {
   return (
     <g transform="translate(298 192) scale(.965 1)">
       <circle cx={10} r={164} stroke={metal} strokeWidth={25} fill="none" />
-      <circle r={164} stroke="#141722" strokeWidth={22} fill="none" />
+      <circle
+        r={164}
+        stroke="var(--case-colour, #141722)"
+        strokeWidth={22}
+        fill="none"
+      />
       <circle r={176} stroke="#bcc9df" strokeWidth={1.8} fill="none" />
       <circle r={153} stroke="#080b14" strokeWidth={4} fill="none" />
       {indices(60).map((i) => (
@@ -119,7 +124,7 @@ function Sand({
                 width={138}
                 height={138}
                 rx={17}
-                fill="#15161c"
+                fill="var(--case-colour, #15161c)"
                 stroke={metal}
                 strokeWidth={6}
               />
@@ -176,8 +181,22 @@ function Sand({
 function Spectrum({ metal, frame }: { metal: string; frame: number }) {
   return (
     <g transform="translate(5 141) skewY(-6)">
-      <rect x={32} y={209} width={89} height={18} rx={5} fill="#10121c" />
-      <rect x={465} y={209} width={89} height={18} rx={5} fill="#10121c" />
+      <rect
+        x={32}
+        y={209}
+        width={89}
+        height={18}
+        rx={5}
+        fill="var(--case-colour, #10121c)"
+      />
+      <rect
+        x={465}
+        y={209}
+        width={89}
+        height={18}
+        rx={5}
+        fill="var(--case-colour, #10121c)"
+      />
       <rect x={29} y={0} width={552} height={217} rx={32} fill={metal} />
       <rect
         x={6}
@@ -185,7 +204,7 @@ function Spectrum({ metal, frame }: { metal: string; frame: number }) {
         width={548}
         height={216}
         rx={26}
-        fill="#151724"
+        fill="var(--case-colour, #151724)"
         stroke={metal}
         strokeWidth={6}
       />
@@ -290,12 +309,12 @@ export default function Gadget({
         </linearGradient>
         <linearGradient id={prefix + "base"}>
           {[
-            "#121421",
+            "var(--base-121421, #121421)",
             "#555867",
-            "#161825",
-            "#090910",
-            "#242635",
-            "#090b15",
+            "var(--base-161825, #161825)",
+            "var(--base-090910, #090910)",
+            "var(--base-242635, #242635)",
+            "var(--base-090b15, #090b15)",
           ].map((c, i) => (
             <stop
               offset={[0, 0.06, 0.17, 0.84, 0.94, 1][i]}

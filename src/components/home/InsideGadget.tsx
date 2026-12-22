@@ -182,7 +182,9 @@ const services = [
 ];
 export default function InsideGadget({
   onContact,
+  showClock = true,
 }: {
+  showClock?: boolean;
   onContact: (from: HTMLButtonElement) => void;
 }) {
   const [joined, setJoined] = useState(false);
@@ -190,41 +192,43 @@ export default function InsideGadget({
   return (
     <div className={s.area}>
       <div className={s.wrap}>
-        <section aria-label="Inside the gadget">
-          <button
-            className={s.banner}
-            type="button"
-            aria-expanded={joined}
-            aria-controls={info}
-            onClick={() => setJoined((v) => !v)}
-          >
-            <span className={s.copy}>
-              <span className={s.title}>
-                How do the
-                <br />
-                hands float?
+        {showClock && (
+          <section aria-label="Inside the gadget">
+            <button
+              className={s.banner}
+              type="button"
+              aria-expanded={joined}
+              aria-controls={info}
+              onClick={() => setJoined((v) => !v)}
+            >
+              <span className={s.copy}>
+                <span className={s.title}>
+                  How do the
+                  <br />
+                  hands float?
+                </span>
+                <span className={s.link}>
+                  {joined
+                    ? "Show the layers again ↑"
+                    : "Inside the Hollow Clock ↗"}
+                </span>
               </span>
-              <span className={s.link}>
-                {joined
-                  ? "Show the layers again ↑"
-                  : "Inside the Hollow Clock ↗"}
-              </span>
-            </span>
-            <Clock />
-          </button>
-          <div className={s.explain} hidden={!joined} id={info}>
-            <p>
-              <strong>Follow the minute hand.</strong> Its tip connects to a
-              rotating ring at the edge. The ring carries the hand around the
-              dial and supports the centre pivot.
-            </p>
-            <p>
-              <strong>Look behind the rim.</strong> Magnets on a slower ring
-              guide the hour hand. With the drive hidden around the edge, the
-              middle stays open.
-            </p>
-          </div>
-        </section>
+              <Clock />
+            </button>
+            <div className={s.explain} hidden={!joined} id={info}>
+              <p>
+                <strong>Follow the minute hand.</strong> Its tip connects to a
+                rotating ring at the edge. The ring carries the hand around the
+                dial and supports the centre pivot.
+              </p>
+              <p>
+                <strong>Look behind the rim.</strong> Magnets on a slower ring
+                guide the hour hand. With the drive hidden around the edge, the
+                middle stays open.
+              </p>
+            </div>
+          </section>
+        )}
         <section className={s.services} aria-label="Shopping essentials">
           {services.map(([title, line, d], i) => {
             const content = (

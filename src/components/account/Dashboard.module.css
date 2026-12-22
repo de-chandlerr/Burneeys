@@ -3,7 +3,7 @@
   --ink: #080e25;
   --line: #e4e8f2;
   min-height: 100dvh;
-  background: #f5f7fd;
+  background: var(--page-background);
   color: #0b122b;
   font-size: 16px;
   line-height: 1.35;
@@ -509,7 +509,7 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1.12;
-  background: linear-gradient(120deg, #f4f7ff, #eef0fc);
+  background: #ffffff;
   border-radius: 12px;
   overflow: hidden;
 }

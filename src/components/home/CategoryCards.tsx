@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { categories } from "./products";
+import { useRouter } from "next/navigation";
+import { signalNavigation } from "../loading/NavigationMotion";
 import s from "./CategoryCards.module.css";
 
 const artwork: Record<string, string> = {
@@ -29,9 +30,12 @@ function Arrow() {
 
 export default function CategoryCards({
   onBrowse,
+  categories,
 }: {
+  categories: string[];
   onBrowse: (name: string, from: HTMLButtonElement) => void;
 }) {
+  const router = useRouter();
   return (
     <section aria-labelledby="categories-title" className={s.section}>
       <div className={s.wrap}>
@@ -51,11 +55,17 @@ export default function CategoryCards({
               type="button"
               className={s.card}
               key={name}
-              onClick={(e) => onBrowse(name, e.currentTarget)}
+              onClick={() => {
+                const url = "/shop?category=" + encodeURIComponent(name);
+                signalNavigation(url);
+                router.push(url);
+              }}
             >
               <Image
                 alt=""
-                src={"/images/categories/" + artwork[name] + ".webp"}
+                src={
+                  "/images/categories/" + (artwork[name] ?? "desk") + ".webp"
+                }
                 width={786}
                 height={691}
                 unoptimized
